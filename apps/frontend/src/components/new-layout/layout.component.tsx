@@ -42,6 +42,8 @@ import { PreConditionComponent } from '@gitroom/frontend/components/layout/pre-c
 import { AttachToFeedbackIcon } from '@gitroom/frontend/components/new-layout/sentry.feedback.component';
 import { FirstBillingComponent } from '@gitroom/frontend/components/billing/first.billing.component';
 import { TrialTracker } from '@gitroom/frontend/components/layout/gtm.component';
+import { DEMO_USER } from '@gitroom/frontend/mocks/demo-user';
+import { BrandedLoader } from '@gitroom/frontend/components/layout/branded.loader';
 
 const jakartaSans = Plus_Jakarta_Sans({
   weight: ['600', '500', '700'],
@@ -59,7 +61,7 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
   const load = useCallback(async (path: string) => {
     return await (await fetch(path)).json();
   }, []);
-  const { data: user, mutate } = useSWR('/user/self', load, {
+  const { data: user, error, isLoading, mutate } = useSWR('/user/self', load, {
     revalidateOnFocus: false,
     revalidateOnReconnect: false,
     revalidateIfStale: false,
@@ -67,10 +69,37 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
     refreshWhenHidden: false,
   });
 
-  if (!user) return null;
+  // In demo mode, use a hardcoded fallback user when the SWR fetch fails
+  // (the real backend is not running, and the mock interceptor may not have
+  //  activated yet or the user is not authenticated).
+  const isDemoMode =
+    typeof process !== 'undefined' &&
+    process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
+
+  // Show branded loading screen while the initial user fetch is pending.
+  // This replaces the previous `return null` which caused Next.js to render
+  // its built-in 404 boundary, making the app appear broken when the backend
+  // is unreachable or the user session is invalid.
+  if (isLoading) {
+    return <BrandedLoader fullScreen />;
+  }
+
+  // If the fetch conclusively failed (network error, backend unreachable)
+  // or completed with no user data (e.g. unauthenticated session), redirect
+  // to the auth page instead of silently rendering nothing (which triggers a 404).
+  if ((error || !user) && !isDemoMode) {
+    if (typeof window !== 'undefined') {
+      window.location.href = '/auth';
+    }
+    return null;
+  }
+
+  const activeUser =
+    user ||
+    (isDemoMode ? DEMO_USER : user);
 
   return (
-    <ContextWrapper user={user}>
+    <ContextWrapper user={activeUser}>
       <CopilotKit
         credentials="include"
         runtimeUrl={backendUrl + '/copilot/chat'}
@@ -94,8 +123,8 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
                 jakartaSans.className
               )}
             >
-              <div>{user?.admin ? <Impersonate /> : <div />}</div>
-              {user.tier === 'FREE' && isGeneral && billingEnabled ? (
+              <div>{activeUser?.admin ? <Impersonate /> : <div />}</div>
+              {activeUser.tier === 'FREE' && isGeneral && billingEnabled ? (
                 <FirstBillingComponent />
               ) : (
                 <>
@@ -107,7 +136,7 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
                         id="left-menu"
                         className={clsx(
                           'fixed h-full w-[64px] start-[17px] flex flex-1 top-0',
-                          user?.admin && 'pt-[60px] max-h-[1000px]:w-[500px]'
+                          activeUser?.admin && 'pt-[60px] max-h-[1000px]:w-[500px]'
                         )}
                       >
                         <div className="flex flex-col h-full gap-[32px] flex-1 py-[12px]">

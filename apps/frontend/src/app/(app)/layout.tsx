@@ -24,12 +24,15 @@ import {
 import { HtmlComponent } from '@gitroom/frontend/components/layout/html.component';
 import Script from 'next/script';
 import { ChangeDirClient } from '@gitroom/frontend/components/new-layout/change.dir.client';
+import { MswProvider } from '@gitroom/frontend/mocks/provider';
 
 const jakartaSans = Plus_Jakarta_Sans({
   weight: ['600', '500'],
   style: ['normal', 'italic'],
   subsets: ['latin'],
 });
+
+const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const cookieStore = await cookies();
@@ -40,7 +43,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   return (
     <html>
       <head>
-        <link rel="icon" href="/favicon.ico" sizes="any" />
+        <link rel="icon" href="/logo-icon.svg" sizes="any" />
         {!!process.env.DATAFAST_WEBSITE_ID && (
           <Script
             data-website-id={process.env.DATAFAST_WEBSITE_ID}
@@ -110,7 +113,14 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
               >
                 <LayoutContext>
                   <UtmSaver />
-                  {children}
+                  {/* Wrap with MswProvider in demo mode so all browser fetch
+                      calls are intercepted by mock handlers, preventing
+                      blank-screen failures when the real backend is not running. */}
+                  {isDemoMode ? (
+                    <MswProvider>{children}</MswProvider>
+                  ) : (
+                    children
+                  )}
                 </LayoutContext>
               </PHProvider>
             </Plausible>

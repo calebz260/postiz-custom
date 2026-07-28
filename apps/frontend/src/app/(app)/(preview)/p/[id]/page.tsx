@@ -3,7 +3,6 @@ import { sanitizePostContent } from '@gitroom/helpers/utils/sanitize.post.conten
 export const dynamic = 'force-dynamic';
 import { Metadata } from 'next';
 import { isGeneralServerSide } from '@gitroom/helpers/utils/is.general.server.side';
-import SafeImage from '@gitroom/react/helpers/safe.image';
 import Link from 'next/link';
 import { CommentsComponents } from '@gitroom/frontend/components/preview/comments.components';
 import dayjs from 'dayjs';
@@ -16,7 +15,7 @@ import { CreationMethodBadge } from '@gitroom/frontend/components/launches/creat
 
 dayjs.extend(utc);
 export const metadata: Metadata = {
-  title: `${isGeneralServerSide() ? 'Postiz' : 'Gitroom'} Preview`,
+  title: `${isGeneralServerSide() ? 'GKK MCS' : 'Gitroom'} Preview`,
   description: '',
 };
 export default async function Auth(
@@ -36,8 +35,18 @@ export default async function Auth(
     id
   } = params;
 
-  const post = await (await internalFetch(`/public/posts/${id}`)).json();
+  // In demo mode, skip server-side fetch that would hit a non-running backend.
+  const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
   const t = await getT();
+
+  let post: any[] = [];
+  if (!isDemoMode) {
+    try {
+      post = await (await internalFetch(`/public/posts/${id}`)).json();
+    } catch {
+      // Fall through to "Post not found"
+    }
+  }
   if (!post.length) {
     return (
       <div className="text-white fixed start-0 top-0 w-full h-full flex justify-center items-center text-[20px]">
@@ -56,11 +65,11 @@ export default async function Auth(
                   href="/"
                   className="text-2xl flex items-center justify-center gap-[10px] text-textColor order-1"
                 >
-                  <div className="max-w-[55px]">
-                    <SafeImage
-                      src={'/postiz.svg'}
-                      width={55}
-                      height={55}
+                  <div className="max-w-[44px]">
+                    <img
+                      src={'/logo-icon.svg'}
+                      width={44}
+                      height={44}
                       alt="Logo"
                     />
                   </div>

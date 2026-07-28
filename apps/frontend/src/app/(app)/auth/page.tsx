@@ -7,12 +7,15 @@ import Link from 'next/link';
 import { getT } from '@gitroom/react/translation/get.translation.service.backend';
 import { LoginWithOidc } from '@gitroom/frontend/components/auth/login.with.oidc';
 export const metadata: Metadata = {
-  title: `${isGeneralServerSide() ? 'Postiz' : 'Gitroom'} Register`,
+  title: `${isGeneralServerSide() ? 'KwikSocial' : 'Gitroom'} Register`,
   description: '',
 };
 export default async function Auth(params: {searchParams: Promise<{provider: string}>}) {
   const t = await getT();
-  if (process.env.DISABLE_REGISTRATION === 'true') {
+
+  // In demo mode, skip server-side fetch calls that would hit a non-running backend.
+  const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
+  if (process.env.DISABLE_REGISTRATION === 'true' && !isDemoMode) {
     const canRegister = (
       await (await internalFetch('/auth/can-register')).json()
     ).register;

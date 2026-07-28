@@ -136,6 +136,9 @@ module.exports = {
         newMessages: 'newMessages 1s ease-in-out 4s forwards',
         marqueeUp: 'marquee-up 100s linear infinite',
         marqueeDown: 'marquee-down 100s linear infinite',
+        brandPulse: 'brandPulse 2s ease-in-out infinite',
+        brandGlow: 'brandGlow 2s ease-in-out infinite',
+        progressSlide: 'progressSlide 1.5s ease-in-out infinite',
       },
       boxShadow: {
         yellow: '0 0 60px 20px #6b6237',
@@ -245,6 +248,37 @@ module.exports = {
           '100%': {
             backgroundColor: 'var(--color-third)',
             fontWeight: 'normal',
+          },
+        },
+        brandPulse: {
+          '0%, 100%': {
+            transform: 'scale(1)',
+            opacity: '1',
+          },
+          '50%': {
+            transform: 'scale(1.06)',
+            opacity: '0.9',
+          },
+        },
+        brandGlow: {
+          '0%, 100%': {
+            transform: 'scale(1)',
+            opacity: '0.3',
+          },
+          '50%': {
+            transform: 'scale(1.7)',
+            opacity: '0.05',
+          },
+        },
+        progressSlide: {
+          '0%': {
+            transform: 'translateX(-100%)',
+          },
+          '50%': {
+            transform: 'translateX(280%)',
+          },
+          '100%': {
+            transform: 'translateX(-100%)',
           },
         },
       }),

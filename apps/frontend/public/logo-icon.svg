@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44" fill="none">
+  <!-- White rounded-square badge -->
+  <rect x="0.75" y="0.75" width="42.5" height="42.5" rx="10" fill="white" stroke="#0B2545" stroke-width="1.5"/>
+
+  <!-- Navy </> code-bracket icon centered inside -->
+  <!-- < bracket: left-pointing angle, opening at x=17, apex at x=9 -->
+  <path d="M17 13L9 22L17 31" stroke="#0B2545" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <!-- / forward slash: diagonal from top-left-of-center to bottom-right-of-center -->
+  <line x1="20" y1="12" x2="25" y2="32" stroke="#0B2545" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- > bracket: right-pointing angle, opening at x=27, apex at x=35 -->
+  <path d="M27 31L35 22L27 13" stroke="#0B2545" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>

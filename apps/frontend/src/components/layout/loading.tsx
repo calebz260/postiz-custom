@@ -1,6 +1,7 @@
 'use client';
 
 import { FC } from 'react';
+import { BrandedLoader } from '@gitroom/frontend/components/layout/branded.loader';
 
 const Spinner: FC<{
   type?: string;
@@ -30,14 +31,6 @@ export { Spinner as default };
 export const LoadingComponent: FC<{
   width?: number;
   height?: number;
-}> = (props) => {
-  return (
-    <div className="flex-1 flex justify-center pt-[100px]">
-      <Spinner
-        color="#612bd3"
-        width={props.width || 100}
-        height={props.height || 100}
-      />
-    </div>
-  );
+}> = () => {
+  return <BrandedLoader />;
 };
