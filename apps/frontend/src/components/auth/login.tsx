@@ -16,6 +16,7 @@ import WalletProvider from '@gitroom/frontend/components/auth/providers/wallet.p
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { AuthCursorGlow } from '@gitroom/frontend/components/auth/auth-cursor-glow.component';
 import { ShineButton } from '@gitroom/frontend/components/auth/shine-button.component';
+import { useRouter } from 'next/navigation';
 type Inputs = {
   email: string;
   password: string;

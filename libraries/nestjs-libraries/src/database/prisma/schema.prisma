@@ -790,22 +790,6 @@ model AutoPost {
   @@index([deletedAt])
 }
 
-model Brand {
-  id        String     @id @default(uuid())
-  name      String
-  logoUrl   String?
-  description String?
-  colors    String?
-  ownerId   String
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
-  deletedAt DateTime?
-  owner     User       @relation(fields: [ownerId], references: [id])
-
-  @@index([ownerId])
-  @@index([deletedAt])
-}
-
 model Sets {
   id             String       @id @default(uuid())
   organizationId String

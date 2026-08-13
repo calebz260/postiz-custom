@@ -12,6 +12,7 @@ import { CopyClient } from '@gitroom/frontend/components/preview/copy.client';
 import { getT } from '@gitroom/react/translation/get.translation.service.backend';
 import { RenderPreviewDateClient } from '@gitroom/frontend/components/preview/render.preview.date.client';
 import { CreationMethodBadge } from '@gitroom/frontend/components/launches/creation.method.badge';
+import SafeImage from '@gitroom/react/helpers/safe.image';
 
 dayjs.extend(utc);
 export const metadata: Metadata = {
