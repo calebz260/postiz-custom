@@ -3,7 +3,6 @@ import { sanitizePostContent } from '@gitroom/helpers/utils/sanitize.post.conten
 export const dynamic = 'force-dynamic';
 import { Metadata } from 'next';
 import { isGeneralServerSide } from '@gitroom/helpers/utils/is.general.server.side';
-import SafeImage from '@gitroom/react/helpers/safe.image';
 import Link from 'next/link';
 import { CommentsComponents } from '@gitroom/frontend/components/preview/comments.components';
 import dayjs from 'dayjs';
@@ -36,8 +35,18 @@ export default async function Auth(
     id
   } = params;
 
-  const post = await (await internalFetch(`/public/posts/${id}`)).json();
+  // In demo mode, skip server-side fetch that would hit a non-running backend.
+  const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
   const t = await getT();
+
+  let post: any[] = [];
+  if (!isDemoMode) {
+    try {
+      post = await (await internalFetch(`/public/posts/${id}`)).json();
+    } catch {
+      // Fall through to "Post not found"
+    }
+  }
   if (!post.length) {
     return (
       <div className="text-white fixed start-0 top-0 w-full h-full flex justify-center items-center text-[20px]">

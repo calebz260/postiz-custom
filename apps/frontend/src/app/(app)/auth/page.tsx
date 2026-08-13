@@ -12,7 +12,10 @@ export const metadata: Metadata = {
 };
 export default async function Auth(params: {searchParams: Promise<{provider: string}>}) {
   const t = await getT();
-  if (process.env.DISABLE_REGISTRATION === 'true') {
+
+  // In demo mode, skip server-side fetch calls that would hit a non-running backend.
+  const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
+  if (process.env.DISABLE_REGISTRATION === 'true' && !isDemoMode) {
     const canRegister = (
       await (await internalFetch('/auth/can-register')).json()
     ).register;

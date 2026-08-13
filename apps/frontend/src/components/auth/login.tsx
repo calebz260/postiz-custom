@@ -26,6 +26,7 @@ export function Login() {
   const t = useT();
   const [loading, setLoading] = useState(false);
   const [notActivated, setNotActivated] = useState(false);
+  const router = useRouter();
   const { isGeneral, neynarClientId, billingEnabled, genericOauth } =
     useVariables();
   const resolver = useMemo(() => {
@@ -59,6 +60,8 @@ export function Login() {
         });
       }
       setLoading(false);
+    } else if (login.status === 200) {
+      router.push('/launches');
     }
   };
   return (
