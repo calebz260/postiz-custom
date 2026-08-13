@@ -240,6 +240,11 @@ export const MediaBox: FC<{
         ? 'video/mp4'
         : 'image/*,video/mp4',
     onUploadSuccess: async (arr) => {
+      // A freshly uploaded file always lands on page 1 (createdAt desc), so
+      // jump back there — otherwise a user browsing page 2+ uploads a file
+      // and it silently revalidates whatever page they're already on,
+      // making the new media look like it was never added.
+      setPage(0);
       await mutate();
       if (standalone) {
         return;
@@ -248,6 +253,7 @@ export const MediaBox: FC<{
         return [...prevSelected, ...arr];
       });
     },
+    onUploadError: (message) => toaster.show(message, 'warning'),
     onStart: () => setLoading(true),
     onEnd: () => setLoading(false),
   });
@@ -431,7 +437,7 @@ export const MediaBox: FC<{
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t('search_media_by_name', 'Search by file name')}
-              className="w-full h-[44px] px-[14px] rounded-[8px] bg-newBgColorInner border border-newColColor text-[14px] outline-none focus:border-[#612BD3]"
+              className="w-full h-[44px] px-[14px] rounded-[8px] bg-newBgColorInner border border-newColColor text-[14px] outline-none focus:border-[#1B6FC9]"
             />
           </div>
           <input
@@ -443,7 +449,12 @@ export const MediaBox: FC<{
           />
           <div className="flex gap-[8px]">
             {btn}
-            <ThirdPartyMediaLibrary onImported={() => mutate()} />
+            <ThirdPartyMediaLibrary
+              onImported={() => {
+                setPage(0);
+                mutate();
+              }}
+            />
           </div>
         </div>
         <div className="w-full pointer-events-none relative mt-[5px] mb-[5px]">
@@ -472,7 +483,7 @@ export const MediaBox: FC<{
         >
           <div
             className={clsx(
-              'absolute -left-[3px] -top-[3px] withp3 h-full overflow-x-hidden overflow-y-auto scrollbar scrollbar-thumb-newColColor scrollbar-track-newBgColorInner',
+              'absolute -left-[3px] -top-[3px] withp3 h-full overflow-x-hidden overflow-y-auto scrollbar scrollbar-thumb-transparent hover:scrollbar-thumb-newColColor scrollbar-track-transparent hover:scrollbar-track-newBgColorInner',
               !isLoading &&
                 !data?.results?.length &&
                 'flex justify-center items-center gap-[20px] flex-col'
@@ -505,7 +516,12 @@ export const MediaBox: FC<{
                 </div>
                 <div className="forceChange flex gap-[8px]">
                   {btn}
-                  <ThirdPartyMediaLibrary onImported={() => mutate()} />
+                  <ThirdPartyMediaLibrary
+                    onImported={() => {
+                      setPage(0);
+                      mutate();
+                    }}
+                  />
                 </div>
               </>
             )}
@@ -544,13 +560,13 @@ export const MediaBox: FC<{
                     className={clsx(
                       'w-full h-full rounded-[6px] border-[4px] relative',
                       !!selected.find((p) => p.id === media.id)
-                        ? 'border-[#612BD3]'
+                        ? 'border-[#1B6FC9]'
                         : 'border-transparent'
                     )}
                     onClick={addRemoveSelected(media)}
                   >
                     {!!selected.find((p: any) => p.id === media.id) ? (
-                      <div className="text-white flex z-[101] justify-center items-center text-[14px] font-[500] w-[24px] h-[24px] rounded-full bg-[#612BD3] absolute -bottom-[10px] -end-[10px]">
+                      <div className="text-white flex z-[101] justify-center items-center text-[14px] font-[500] w-[24px] h-[24px] rounded-full bg-[#1B6FC9] absolute -bottom-[10px] -end-[10px]">
                         {selected.findIndex((z: any) => z.id === media.id) + 1}
                       </div>
                     ) : (
@@ -616,7 +632,7 @@ export const MediaBox: FC<{
               <button
                 onClick={standalone ? () => {} : addMedia}
                 disabled={selected.length === 0}
-                className="cursor-pointer text-white disabled:opacity-80 disabled:cursor-not-allowed h-[52px] px-[20px] items-center justify-center bg-[#612BD3] flex rounded-[10px]"
+                className="cursor-pointer text-white disabled:opacity-80 disabled:cursor-not-allowed h-[52px] px-[20px] items-center justify-center bg-[#1B6FC9] flex rounded-[10px]"
               >
                 {t('add_selected_media', 'Add selected media')}
               </button>

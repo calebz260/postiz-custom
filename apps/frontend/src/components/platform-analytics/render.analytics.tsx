@@ -6,12 +6,27 @@ import { ChartSocial } from '@gitroom/frontend/components/analytics/chart-social
 import { LoadingComponent } from '@gitroom/frontend/components/layout/loading';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 
-interface AnalyticsDataItem {
+export interface AnalyticsDataItem {
   label: string;
   data: Array<{ total: number; date: string }>;
   average?: boolean;
   percentageChange?: number;
 }
+
+// Extracted so other analytics views (e.g. the brand/campaign report) can
+// reuse the exact same "headline number" computation instead of
+// reimplementing it.
+export const computeAnalyticsTotal = (p: AnalyticsDataItem) => {
+  const value =
+    (p?.data.reduce(
+      (acc: number, curr: { total: number }) => acc + Number(curr.total),
+      0
+    ) || 0) / (p.average ? p.data.length : 1);
+  if (p.average) {
+    return value.toFixed(2) + '%';
+  }
+  return new Intl.NumberFormat().format(Math.round(value));
+};
 
 const TrendIndicator: FC<{ value: number; average?: boolean }> = ({
   value,
@@ -48,7 +63,7 @@ const TrendIndicator: FC<{ value: number; average?: boolean }> = ({
   );
 };
 
-const AnalyticsCard: FC<{
+export const AnalyticsCard: FC<{
   item: AnalyticsDataItem;
   total: string | number;
   index: number;
@@ -68,7 +83,7 @@ const AnalyticsCard: FC<{
           rounded-[12px]
           overflow-hidden
           transition-all duration-200
-          hover:border-[#612bd3]/50
+          hover:border-[#1B6FC9]/50
         `}
       >
         {/* Header */}
@@ -77,7 +92,7 @@ const AnalyticsCard: FC<{
             <div
               className={`
                 w-[8px] h-[8px] rounded-full
-                ${color === 'purple' ? 'bg-[#612bd3]' : ''}
+                ${color === 'purple' ? 'bg-[#1B6FC9]' : ''}
                 ${color === 'green' ? 'bg-[#32d583]' : ''}
                 ${color === 'blue' ? 'bg-[#1d9bf0]' : ''}
               `}
@@ -126,7 +141,7 @@ const EmptyState: FC<{ onRefresh: () => void }> = ({ onRefresh }) => {
 
   return (
     <div className="col-span-full flex flex-col items-center justify-center py-[48px] px-[24px] bg-newTableHeader border border-newTableBorder rounded-[12px]">
-      <div className="w-[48px] h-[48px] mb-[16px] rounded-full bg-[#612bd3]/10 flex items-center justify-center">
+      <div className="w-[48px] h-[48px] mb-[16px] rounded-full bg-[#1B6FC9]/10 flex items-center justify-center">
         <svg
           width="24"
           height="24"
@@ -134,7 +149,7 @@ const EmptyState: FC<{ onRefresh: () => void }> = ({ onRefresh }) => {
           fill="none"
           stroke="currentColor"
           strokeWidth="2"
-          className="text-[#612bd3]"
+          className="text-[#1B6FC9]"
         >
           <path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           <path d="M12 8v4l2 2" />
@@ -148,7 +163,7 @@ const EmptyState: FC<{ onRefresh: () => void }> = ({ onRefresh }) => {
       </p>
       <button
         onClick={onRefresh}
-        className="inline-flex items-center gap-[6px] px-[16px] py-[8px] text-[14px] font-medium text-white bg-[#612bd3] hover:bg-[#5023b8] rounded-[8px] transition-colors"
+        className="inline-flex items-center gap-[6px] px-[16px] py-[8px] text-[14px] font-medium text-white bg-[#1B6FC9] hover:bg-[#5023b8] rounded-[8px] transition-colors"
       >
         <svg
           width="16"
@@ -217,15 +232,7 @@ export const RenderAnalytics: FC<{
   const t = useT();
 
   const totals = useMemo(() => {
-    return data?.map((p: AnalyticsDataItem) => {
-      const value =
-        (p?.data.reduce((acc: number, curr: { total: number }) => acc + curr.total, 0) || 0) /
-        (p.average ? p.data.length : 1);
-      if (p.average) {
-        return value.toFixed(2) + '%';
-      }
-      return new Intl.NumberFormat().format(Math.round(value));
-    });
+    return data?.map(computeAnalyticsTotal);
   }, [data]);
 
   if (loading) {

@@ -43,6 +43,10 @@ model Organization {
   webhooks            Webhooks[]
   oauthApp            OAuthApp[]
   oauthAuthorizations OAuthAuthorization[]
+  brands              Brand[]
+  contentPillars      ContentPillar[]
+  contentIdeas        ContentIdea[]
+  campaigns           Campaign[]
 
   @@index([apiKey])
   @@index([streakSince])
@@ -113,6 +117,7 @@ model User {
   sendFailureEmails     Boolean              @default(true)
   sendStreakEmails      Boolean              @default(true)
   oauthAuthorizations   OAuthAuthorization[]
+  brandReviewerOf       BrandReviewer[]
 
   @@unique([email, providerName])
   @@index([lastReadNotifications])
@@ -224,6 +229,8 @@ model Media {
   agencies           SocialMediaAgency[]
   userPicture        User[]
   oauthApps          OAuthApp[]
+  brandLogos         Brand[]
+  ideaReferences     ContentIdea[]
 
   @@index([name])
   @@index([organizationId])
@@ -427,6 +434,21 @@ model Post {
   submittedForOrder          Orders?                   @relation(fields: [submittedForOrderId], references: [id])
   submittedForOrganization   Organization?             @relation("submittedForOrg", fields: [submittedForOrganizationId], references: [id])
   tags                       TagsPosts[]
+  brandId                    String?
+  brand                      Brand?                    @relation(fields: [brandId], references: [id])
+  ideaId                     String?
+  idea                       ContentIdea?              @relation(fields: [ideaId], references: [id])
+  approvalStatus             ApprovalStatus            @default(NOT_SUBMITTED)
+  campaignId                 String?
+  campaign                   Campaign?                 @relation(fields: [campaignId], references: [id])
+  // Ties together every platform-variant row created from the same
+  // compose-modal submission (one per selected integration). Distinct from
+  // `group`, which only threads together follow-up items within a single
+  // integration and gets regenerated on every save — this field is stamped
+  // once per submission and never reused, so it's the correct key for
+  // "approve/reject this post across every platform it targets." Nullable
+  // because rows created before this field existed won't have it.
+  submissionGroup            String?
 
   @@index([group])
   @@index([deletedAt])
@@ -440,9 +462,149 @@ model Post {
   @@index([creationMethod])
   @@index([lastMessageId])
   @@index([createdAt])
+  @@index([submissionGroup])
   @@index([updatedAt])
   @@index([releaseURL])
   @@index([integrationId])
+  @@index([brandId])
+  @@index([ideaId])
+  @@index([approvalStatus])
+  @@index([campaignId])
+}
+
+enum ApprovalStatus {
+  NOT_SUBMITTED
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Brand {
+  id               String          @id @default(uuid())
+  organizationId   String
+  organization     Organization    @relation(fields: [organizationId], references: [id])
+  name             String
+  description      String?
+  website          String?
+  logoId           String?
+  logo             Media?          @relation(fields: [logoId], references: [id])
+  guidelines       String?
+  approvalsEnabled Boolean         @default(false)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  deletedAt        DateTime?
+  pillars          ContentPillar[]
+  ideas            ContentIdea[]
+  posts            Post[]
+  campaigns        Campaign[]
+  reviewers        BrandReviewer[]
+
+  @@index([organizationId])
+  @@index([deletedAt])
+}
+
+// Optional per-brand reviewer assignment. When a brand has zero rows here
+// (the default), approval is gated purely by role (ADMIN/SUPERADMIN via
+// Sections.APPROVALS) — unchanged from before this model existed. When a
+// brand has one or more, approval for that brand's posts is additionally
+// restricted to {ADMIN, SUPERADMIN} ∪ {assigned reviewers}, enforced in
+// PostsService (see reviewApproval/getPendingApprovals) since role-based
+// CASL policies here have no concept of "which brand").
+model BrandReviewer {
+  id        String   @id @default(uuid())
+  brandId   String
+  brand     Brand    @relation(fields: [brandId], references: [id])
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@unique([brandId, userId])
+  @@index([brandId])
+  @@index([userId])
+}
+
+model ContentPillar {
+  id             String        @id @default(uuid())
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id])
+  brandId        String?
+  brand          Brand?        @relation(fields: [brandId], references: [id])
+  name           String
+  color          String
+  description    String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  deletedAt      DateTime?
+  ideas          ContentIdea[]
+
+  @@index([organizationId])
+  @@index([brandId])
+  @@index([deletedAt])
+}
+
+enum ContentIdeaStatus {
+  IDEA
+  IN_PROGRESS
+  CONVERTED
+  ARCHIVED
+}
+
+model ContentIdea {
+  id             String            @id @default(uuid())
+  organizationId String
+  organization   Organization      @relation(fields: [organizationId], references: [id])
+  brandId        String?
+  brand          Brand?            @relation(fields: [brandId], references: [id])
+  pillarId       String?
+  pillar         ContentPillar?    @relation(fields: [pillarId], references: [id])
+  title          String
+  description    String?
+  status         ContentIdeaStatus @default(IDEA)
+  createdBy      String
+  campaignId     String?
+  campaign       Campaign?         @relation(fields: [campaignId], references: [id])
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  deletedAt      DateTime?
+  drafts         Post[]
+  referenceMedia Media[]
+
+  @@index([organizationId])
+  @@index([brandId])
+  @@index([pillarId])
+  @@index([status])
+  @@index([deletedAt])
+  @@index([campaignId])
+}
+
+enum CampaignStatus {
+  PLANNING
+  ACTIVE
+  COMPLETED
+  ARCHIVED
+}
+
+model Campaign {
+  id             String         @id @default(uuid())
+  organizationId String
+  organization   Organization   @relation(fields: [organizationId], references: [id])
+  brandId        String
+  brand          Brand          @relation(fields: [brandId], references: [id])
+  name           String
+  goal           String?
+  startDate      DateTime?
+  endDate        DateTime?
+  status         CampaignStatus @default(PLANNING)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  deletedAt      DateTime?
+  posts          Post[]
+  ideas          ContentIdea[]
+
+  @@index([organizationId])
+  @@index([brandId])
+  @@index([status])
+  @@index([deletedAt])
 }
 
 model Notifications {

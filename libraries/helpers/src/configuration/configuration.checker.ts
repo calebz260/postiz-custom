@@ -31,6 +31,21 @@ export class ConfigurationChecker {
     this.checkIsValidUrl('NEXT_PUBLIC_BACKEND_URL');
     this.checkIsValidUrl('BACKEND_INTERNAL_URL');
     this.checkNonEmpty('STORAGE_PROVIDER', 'Needed to setup storage.');
+    this.checkUploadDirectory();
+  }
+
+  checkUploadDirectory() {
+    // Local storage writes uploaded files under this path and later reads
+    // them back from it via the frontend's /uploads route. Left unset, the
+    // write silently lands under a literal "undefined/..." folder and every
+    // read then throws — uploaded media ends up saved but permanently
+    // unreachable, with nothing in the logs pointing at why.
+    if (this.get('STORAGE_PROVIDER') === 'local') {
+      this.checkNonEmpty(
+        'UPLOAD_DIRECTORY',
+        'Required when STORAGE_PROVIDER is "local", otherwise uploaded media will be saved to an invalid path and fail to load.'
+      );
+    }
   }
 
   checkNonEmpty(key: string, description?: string): boolean {

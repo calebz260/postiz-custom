@@ -159,8 +159,9 @@ export class ThirdPartyController {
       const file = await this.storage.uploadSimple(item.url);
       const saved = await this._mediaService.saveFile(
         organization.id,
-        item.name || file.split('/').pop(),
-        file
+        file.split('/').pop(),
+        file,
+        item.name || undefined
       );
       results.push(saved);
     }

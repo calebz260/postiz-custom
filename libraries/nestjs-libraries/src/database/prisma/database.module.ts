@@ -44,6 +44,14 @@ import { ErrorsRepository } from '@gitroom/nestjs-libraries/database/prisma/erro
 import { ErrorsService } from '@gitroom/nestjs-libraries/database/prisma/errors/errors.service';
 import { AdminStatsRepository } from '@gitroom/nestjs-libraries/database/prisma/admin-stats/admin-stats.repository';
 import { AdminStatsService } from '@gitroom/nestjs-libraries/database/prisma/admin-stats/admin-stats.service';
+import { BrandsRepository } from '@gitroom/nestjs-libraries/database/prisma/brands/brands.repository';
+import { BrandsService } from '@gitroom/nestjs-libraries/database/prisma/brands/brands.service';
+import { ContentPillarsRepository } from '@gitroom/nestjs-libraries/database/prisma/content-pillars/content-pillars.repository';
+import { ContentPillarsService } from '@gitroom/nestjs-libraries/database/prisma/content-pillars/content-pillars.service';
+import { ContentIdeasRepository } from '@gitroom/nestjs-libraries/database/prisma/content-ideas/content-ideas.repository';
+import { ContentIdeasService } from '@gitroom/nestjs-libraries/database/prisma/content-ideas/content-ideas.service';
+import { CampaignsRepository } from '@gitroom/nestjs-libraries/database/prisma/campaigns/campaigns.repository';
+import { CampaignsService } from '@gitroom/nestjs-libraries/database/prisma/campaigns/campaigns.service';
 
 @Global()
 @Module({
@@ -97,6 +105,14 @@ import { AdminStatsService } from '@gitroom/nestjs-libraries/database/prisma/adm
     ErrorsService,
     AdminStatsRepository,
     AdminStatsService,
+    BrandsRepository,
+    BrandsService,
+    ContentPillarsRepository,
+    ContentPillarsService,
+    ContentIdeasRepository,
+    ContentIdeasService,
+    CampaignsRepository,
+    CampaignsService,
   ],
   get exports() {
     return this.providers;

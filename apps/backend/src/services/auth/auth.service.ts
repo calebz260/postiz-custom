@@ -11,6 +11,7 @@ import { NotificationService } from '@gitroom/nestjs-libraries/database/prisma/n
 import { ForgotReturnPasswordDto } from '@gitroom/nestjs-libraries/dtos/auth/forgot-return.password.dto';
 import { EmailService } from '@gitroom/nestjs-libraries/services/email.service';
 import { NewsletterService } from '@gitroom/nestjs-libraries/newsletter/newsletter.service';
+import { cleanEnvUrl } from '@gitroom/helpers/utils/clean.env.url';
 
 @Injectable()
 export class AuthService {
@@ -73,12 +74,21 @@ export class AuthService {
             : false;
 
         const obj = { addedOrg, jwt: await this.jwt(create.users[0].user) };
-        await this._emailService.sendEmail(
-          body.email,
-          'Activate your account',
-          `Click <a href="${process.env.FRONTEND_URL}/auth/activate/${obj.jwt}">here</a> to activate your account`,
-          'top'
-        );
+        // Best-effort: the account is already created above, so a Temporal
+        // outage (which this signals through) must not fail the whole
+        // registration response — that would leave the user's account
+        // created but unusable (a retry would then hit "Email already
+        // exists" with no way to get the activation link resent).
+        this._emailService
+          .sendEmail(
+            body.email,
+            'Activate your account',
+            `Click <a href="${cleanEnvUrl(process.env.FRONTEND_URL)}/auth/activate/${obj.jwt}">here</a> to activate your account`,
+            'top'
+          )
+          .catch((err) => {
+            console.log('Failed to send activation email:', err);
+          });
         return obj;
       }
 
@@ -225,11 +235,18 @@ export class AuthService {
       expires: dayjs().add(20, 'minutes').format('YYYY-MM-DD HH:mm:ss'),
     });
 
-    await this._notificationService.sendEmail(
-      user.email,
-      'Reset your password',
-      `You have requested to reset your passsord. <br />Click <a href="${process.env.FRONTEND_URL}/auth/forgot/${resetValues}">here</a> to reset your password<br />The link will expire in 20 minutes`
-    );
+    // Best-effort, same reasoning as registration's activation email: a
+    // Temporal hiccup here must not turn "forgot password" into a hard
+    // failure for the caller.
+    this._notificationService
+      .sendEmail(
+        user.email,
+        'Reset your password',
+        `You have requested to reset your passsord. <br />Click <a href="${cleanEnvUrl(process.env.FRONTEND_URL)}/auth/forgot/${resetValues}">here</a> to reset your password<br />The link will expire in 20 minutes`
+      )
+      .catch((err) => {
+        console.log('Failed to send password reset email:', err);
+      });
   }
 
   forgotReturn(body: ForgotReturnPasswordDto) {
@@ -281,7 +298,7 @@ export class AuthService {
     await this._emailService.sendEmail(
       user.email,
       'Activate your account',
-      `Click <a href="${process.env.FRONTEND_URL}/auth/activate/${jwt}">here</a> to activate your account`,
+      `Click <a href="${cleanEnvUrl(process.env.FRONTEND_URL)}/auth/activate/${jwt}">here</a> to activate your account`,
       'top'
     );
 

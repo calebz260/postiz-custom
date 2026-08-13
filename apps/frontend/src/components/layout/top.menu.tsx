@@ -1,6 +1,6 @@
 'use client';
 
-import { FC, ReactNode, useCallback } from 'react';
+import { FC, Fragment, ReactNode, useCallback } from 'react';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
@@ -16,6 +16,9 @@ interface MenuItemInterface {
   hide?: boolean;
   requireBilling?: boolean;
   onClick?: () => void;
+  // Marks the last item of a logical group so the sidebar can render a
+  // thin separator after it, instead of stacking every item identically.
+  groupEnd?: boolean;
 }
 
 export const useMenuItem = () => {
@@ -113,6 +116,104 @@ export const useMenuItem = () => {
         </svg>
       ),
       path: '/media',
+      groupEnd: true,
+    },
+    {
+      name: t('brands', 'Brands'),
+      icon: (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="20"
+          height="21"
+          viewBox="0 0 20 21"
+          fill="none"
+        >
+          <path
+            d="M2.5 3.5H10.5L17.5 10.5L10.5 17.5L3.5 10.5V4.5"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M7 7.5C7 8.05228 6.55228 8.5 6 8.5C5.44772 8.5 5 8.05228 5 7.5C5 6.94772 5.44772 6.5 6 6.5C6.55228 6.5 7 6.94772 7 7.5Z"
+            stroke="currentColor"
+            strokeWidth="1.5"
+          />
+        </svg>
+      ),
+      path: '/brands',
+    },
+    {
+      name: t('content_pillars', 'Content Pillars'),
+      icon: (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="20"
+          height="21"
+          viewBox="0 0 20 21"
+          fill="none"
+        >
+          <path
+            d="M4 3.5V17.5M10 3.5V17.5M16 3.5V17.5"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ),
+      path: '/content-pillars',
+    },
+    {
+      name: t('idea_bank', 'Idea Bank'),
+      icon: (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="20"
+          height="21"
+          viewBox="0 0 20 21"
+          fill="none"
+        >
+          <path
+            d="M10 2.5C6.96243 2.5 4.5 4.96243 4.5 8C4.5 9.87891 5.42109 11.5457 6.83333 12.5833V15.1667C6.83333 15.6269 7.20643 16 7.66667 16H12.3333C12.7936 16 13.1667 15.6269 13.1667 15.1667V12.5833C14.5789 11.5457 15.5 9.87891 15.5 8C15.5 4.96243 13.0376 2.5 10 2.5Z"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M8 18.5H12"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ),
+      path: '/idea-bank',
+    },
+    {
+      name: t('campaigns', 'Campaigns'),
+      icon: (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="20"
+          height="21"
+          viewBox="0 0 20 21"
+          fill="none"
+        >
+          <path
+            d="M3.33325 17.5V11.6667M3.33325 11.6667V4.16667C6.11086 2.7778 9.72214 5.55556 12.4998 4.16667C14.1665 3.33333 16.6665 3.33333 16.6665 3.33333V11.6667C16.6665 11.6667 14.1665 12.5 12.4998 11.6667C9.72214 10.2778 6.11086 8.05556 3.33325 11.6667Z"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ),
+      path: '/campaigns',
+      groupEnd: true,
     },
     {
       name: t('plugs', 'Plugs'),
@@ -251,6 +352,28 @@ export const useMenuItem = () => {
       requireBilling: true,
     },
     {
+      name: t('approvals', 'Approvals'),
+      icon: (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="20"
+          height="21"
+          viewBox="0 0 20 21"
+          fill="none"
+        >
+          <path
+            d="M6.5 10.5L9 13L14 7.5M18.3334 10.5C18.3334 15.1024 14.6025 18.8333 10.0001 18.8333C5.39771 18.8333 1.66675 15.1024 1.66675 10.5C1.66675 5.89759 5.39771 2.16663 10.0001 2.16663C14.6025 2.16663 18.3334 5.89759 18.3334 10.5Z"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ),
+      path: '/approvals',
+      role: ['ADMIN', 'SUPERADMIN'],
+    },
+    {
       name: t('billing', 'Billing'),
       icon: (
         <svg
@@ -317,7 +440,7 @@ export const TopMenu: FC = () => {
   const { isGeneral, billingEnabled } = useVariables();
   return (
     <>
-      <div className="flex flex-1 flex-col minCustom:gap-[16px] blurMe">
+      <div className="flex flex-1 flex-col minCustom:gap-[16px] custom:gap-[6px] blurMe">
         {
           // @ts-ignore
           user?.orgId &&
@@ -339,14 +462,18 @@ export const TopMenu: FC = () => {
                 }
                 return true;
               })
-              .map((item, index) => (
-                <MenuItem
-                  path={item.path}
-                  label={item.name}
-                  icon={item.icon}
-                  key={item.name}
-                  onClick={item.onClick}
-                />
+              .map((item) => (
+                <Fragment key={item.name}>
+                  <MenuItem
+                    path={item.path}
+                    label={item.name}
+                    icon={item.icon}
+                    onClick={item.onClick}
+                  />
+                  {item.groupEnd && (
+                    <div className="w-full h-[1px] bg-blockSeparator shrink-0" />
+                  )}
+                </Fragment>
               ))
         }
       </div>
@@ -367,7 +494,7 @@ export const TopMenu: FC = () => {
             }
             return true;
           })
-          .map((item, index) => (
+          .map((item) => (
             <MenuItem
               path={item.path}
               label={item.name}

@@ -32,11 +32,11 @@ export const SettingsIcon: FC<IconProps> = ({
     />
     <path
       d="M9.99961 12.4993C11.3803 12.4993 12.4996 11.3801 12.4996 9.99935C12.4996 8.61864 11.3803 7.49935 9.99961 7.49935C8.6189 7.49935 7.49961 8.61864 7.49961 9.99935C7.49961 11.3801 8.6189 12.4993 9.99961 12.4993Z"
-      stroke="#612BD3"
+      stroke="#1B6FC9"
       strokeWidth="1.5"
       strokeLinecap="round"
       strokeLinejoin="round"
-      style={{ fill: '#612BD3' }}
+      style={{ fill: '#1B6FC9' }}
     />
   </svg>
 );
@@ -899,3 +899,161 @@ export const NoMediaIcon: FC = () => {
     </>
   );
 };
+
+// Instagram glyph — currentColor fill so callers can recolor on hover
+// (e.g. the auth showcase panel's platform marquee) without a second asset.
+export const InstagramIcon: FC<IconProps> = ({
+  size = 20,
+  className,
+  ...props
+}) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    className={className}
+    {...props}
+  >
+    <rect
+      x="2.5"
+      y="2.5"
+      width="19"
+      height="19"
+      rx="5.5"
+      stroke="currentColor"
+      strokeWidth="1.8"
+    />
+    <circle cx="12" cy="12" r="4.3" stroke="currentColor" strokeWidth="1.8" />
+    <circle cx="17.35" cy="6.65" r="1.15" fill="currentColor" />
+  </svg>
+);
+
+// X (formerly Twitter) glyph
+export const XIcon: FC<IconProps> = ({ size = 20, className, ...props }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    className={className}
+    {...props}
+  >
+    <path
+      d="M4 4L20 20M20 4L4 20"
+      stroke="currentColor"
+      strokeWidth="2.1"
+      strokeLinecap="round"
+    />
+  </svg>
+);
+
+// Facebook glyph
+export const FacebookIcon: FC<IconProps> = ({
+  size = 20,
+  className,
+  ...props
+}) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    className={className}
+    {...props}
+  >
+    <path
+      d="M14.5 21V13.5H17L17.4 10H14.5V8.1C14.5 7.24 14.73 6.65 15.98 6.65H17.5V3.61C17.24 3.57 16.34 3.5 15.29 3.5C13.1 3.5 11.6 4.84 11.6 7.28V10H9.1V13.5H11.6V21H14.5Z"
+      fill="currentColor"
+    />
+  </svg>
+);
+
+// TikTok glyph
+export const TikTokIcon: FC<IconProps> = ({
+  size = 20,
+  className,
+  ...props
+}) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    className={className}
+    {...props}
+  >
+    <path
+      d="M16.6 3.5C17.06 5.24 18.24 6.6 19.9 7.06V10.14C18.36 10.11 16.94 9.62 15.75 8.79V15.1C15.75 18.31 13.14 20.9 9.93 20.9C6.72 20.9 4.1 18.31 4.1 15.1C4.1 11.9 6.72 9.3 9.93 9.3C10.28 9.3 10.62 9.33 10.95 9.39V12.52C10.63 12.4 10.29 12.34 9.93 12.34C8.39 12.34 7.14 13.58 7.14 15.1C7.14 16.63 8.39 17.87 9.93 17.87C11.47 17.87 12.71 16.63 12.71 15.1V3.5H16.6Z"
+      fill="currentColor"
+    />
+  </svg>
+);
+
+// LinkedIn glyph
+export const LinkedinIcon: FC<IconProps> = ({
+  size = 20,
+  className,
+  ...props
+}) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    className={className}
+    {...props}
+  >
+    <rect
+      x="2.5"
+      y="2.5"
+      width="19"
+      height="19"
+      rx="3.5"
+      stroke="currentColor"
+      strokeWidth="1.6"
+    />
+    <circle cx="7.3" cy="8.1" r="1.35" fill="currentColor" />
+    <path
+      d="M6 11H8.6V18H6V11Z"
+      fill="currentColor"
+    />
+    <path
+      d="M11 11H13.5V12.1C13.9 11.4 14.8 10.8 16 10.8C18.1 10.8 18.9 12.2 18.9 14.4V18H16.3V14.8C16.3 13.7 15.9 13 14.9 13C14.1 13 13.6 13.6 13.6 14.5V18H11V11Z"
+      fill="currentColor"
+    />
+  </svg>
+);
+
+// YouTube glyph
+export const YoutubeIcon: FC<IconProps> = ({
+  size = 20,
+  className,
+  ...props
+}) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    className={className}
+    {...props}
+  >
+    <rect
+      x="2.5"
+      y="5.5"
+      width="19"
+      height="13"
+      rx="4"
+      stroke="currentColor"
+      strokeWidth="1.7"
+    />
+    <path d="M10.5 9.2V14.8L15 12L10.5 9.2Z" fill="currentColor" />
+  </svg>
+);

@@ -19,6 +19,7 @@ import { PostValidationExceptionFilter } from '@gitroom/backend/api/routes/posts
 import { HttpExceptionFilter } from '@gitroom/nestjs-libraries/services/exception.filter';
 import { ConfigurationChecker } from '@gitroom/helpers/configuration/configuration.checker';
 import { startMcp } from '@gitroom/nestjs-libraries/chat/start.mcp';
+import { cleanEnvUrl } from '@gitroom/helpers/utils/clean.env.url';
 
 async function start() {
   const app = await NestFactory.create(AppModule, {
@@ -41,9 +42,9 @@ async function start() {
         ...(process.env.NOT_SECURED ? ['auth', 'showorg', 'impersonate'] : []),
       ],
       origin: [
-        process.env.FRONTEND_URL,
+        cleanEnvUrl(process.env.FRONTEND_URL),
         'http://localhost:6274',
-        ...(process.env.MAIN_URL ? [process.env.MAIN_URL] : []),
+        ...(process.env.MAIN_URL ? [cleanEnvUrl(process.env.MAIN_URL)] : []),
       ],
     },
   });

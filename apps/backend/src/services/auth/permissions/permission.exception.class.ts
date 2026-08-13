@@ -11,6 +11,7 @@ export enum Sections {
   IMPORT_FROM_CHANNELS = 'import_from_channels',
   ADMIN = 'admin',
   WEBHOOKS = 'webhooks',
+  APPROVALS = 'approvals',
 }
 
 export enum AuthorizationActions {

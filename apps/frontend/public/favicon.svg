@@ -1,0 +1,7 @@
+<svg width="32" height="32" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="44" height="44" rx="9" fill="white"/>
+  <!-- Navy </> code icon: <  /  > arranged side by side -->
+  <path d="M16 12L9 22L16 32" stroke="#0B2545" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M19 12L25 32" stroke="#0B2545" stroke-width="3" stroke-linecap="round"/>
+  <path d="M28 12L35 22L28 32" stroke="#0B2545" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

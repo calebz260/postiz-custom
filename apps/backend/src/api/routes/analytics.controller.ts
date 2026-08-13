@@ -13,6 +13,23 @@ export class AnalyticsController {
     private _postsService: PostsService
   ) {}
 
+  // Declared before the /:integration catch-all so "report" isn't swallowed
+  // as an integration id.
+  @Get('/report')
+  async getAnalyticsReport(
+    @GetOrgFromRequest() org: Organization,
+    @Query('brandId') brandId: string,
+    @Query('campaignId') campaignId: string,
+    @Query('pillarId') pillarId: string,
+    @Query('date') date: string
+  ) {
+    return this._postsService.getAnalyticsReport(
+      org.id,
+      { brandId, campaignId, pillarId },
+      +date
+    );
+  }
+
   @Get('/:integration')
   async getIntegration(
     @GetOrgFromRequest() org: Organization,

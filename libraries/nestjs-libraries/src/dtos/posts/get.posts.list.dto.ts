@@ -31,4 +31,8 @@ export class GetPostsListDto {
   @IsOptional()
   @IsIn(['all', 'scheduled', 'draft', 'published'])
   state?: PostListStateFilter = 'all';
+
+  @IsOptional()
+  @IsString()
+  campaignId?: string;
 }

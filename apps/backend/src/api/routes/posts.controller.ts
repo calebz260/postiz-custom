@@ -79,6 +79,35 @@ export class PostsController {
     return this._postsService.createComment(org.id, user.id, id, body.comment);
   }
 
+  @Get('/approvals/pending')
+  @CheckPolicies([AuthorizationActions.Read, Sections.APPROVALS])
+  async getPendingApprovals(
+    @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User
+  ) {
+    // @ts-ignore -- users[0] is the caller's own membership row, added by the org-resolution middleware
+    return this._postsService.getPendingApprovals(org.id, user.id, org.users[0].role);
+  }
+
+  @Put('/:id/approval')
+  @CheckPolicies([AuthorizationActions.Update, Sections.APPROVALS])
+  async reviewApproval(
+    @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User,
+    @Param('id') id: string,
+    @Body() body: { status: 'APPROVED' | 'REJECTED'; comment?: string }
+  ) {
+    return this._postsService.reviewApproval(
+      org.id,
+      id,
+      body.status,
+      user.id,
+      // @ts-ignore -- users[0] is the caller's own membership row, added by the org-resolution middleware
+      org.users[0].role,
+      body.comment
+    );
+  }
+
   @Get('/tags')
   async getTags(@GetOrgFromRequest() org: Organization) {
     return { tags: await this._postsService.getTags(org.id) };

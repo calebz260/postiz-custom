@@ -53,6 +53,18 @@ const nextConfig = {
             ? '/api/uploads/:path*'
             : '/404',
       },
+      // Local tunneling (ngrok, etc.) convenience: when the backend isn't
+      // separately exposed to the internet, NEXT_PUBLIC_BACKEND_URL can point
+      // at this same public origin under /backend-api, and this forwards
+      // those browser requests to the backend running on the same machine.
+      ...(process.env.BACKEND_INTERNAL_URL
+        ? [
+            {
+              source: '/backend-api/:path*',
+              destination: `${process.env.BACKEND_INTERNAL_URL}/:path*`,
+            },
+          ]
+        : []),
     ];
   },
 };

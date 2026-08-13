@@ -1,7 +1,7 @@
 'use client';
 
 import { AddProviderButton } from '@gitroom/frontend/components/launches/add.provider.component';
-import { FC, useCallback, useEffect, useMemo, useState } from 'react';
+import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import SafeImage from '@gitroom/react/helpers/safe.image';
 import { capitalize, groupBy, orderBy } from 'lodash';
 import { CalendarWeekProvider } from '@gitroom/frontend/components/launches/calendar.context';
@@ -26,6 +26,9 @@ import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { useIntegrationList } from '@gitroom/frontend/components/launches/helpers/use.integration.list';
 import useCookie from 'react-use-cookie';
 import { Onboarding } from '@gitroom/frontend/components/onboarding/onboarding';
+import { useModals } from '@gitroom/frontend/components/layout/new-modal';
+import { AddEditModal } from '@gitroom/frontend/components/new-launch/add.edit.modal';
+import { newDayjs } from '@gitroom/frontend/components/layout/set.timezone';
 
 export const SVGLine = () => {
   return (
@@ -402,6 +405,52 @@ export const LaunchesComponent = () => {
       ['desc', 'asc', 'asc']
     );
   }, [integrations]);
+
+  // "Convert to draft" from the idea bank lands here with ?ideaId=&brandId=
+  // — open the normal post editor once, pre-associated with that idea/brand,
+  // then strip the params so a refresh doesn't reopen it.
+  const modals = useModals();
+  const openedIdeaDraft = useRef(false);
+  useEffect(() => {
+    if (openedIdeaDraft.current || isLoading || !sortedIntegrations?.length) {
+      return;
+    }
+    const ideaId = search.get('ideaId');
+    if (!ideaId) {
+      return;
+    }
+    openedIdeaDraft.current = true;
+    const brandId = search.get('brandId') || undefined;
+    const campaignId = search.get('campaignId') || undefined;
+
+    modals.openModal({
+      id: 'add-edit-modal',
+      closeOnClickOutside: false,
+      removeLayout: true,
+      closeOnEscape: false,
+      withCloseButton: false,
+      askClose: true,
+      fullScreen: true,
+      classNames: {
+        modal: 'w-[100%] max-w-[1400px] text-textColor',
+      },
+      children: (
+        <AddEditModal
+          allIntegrations={sortedIntegrations}
+          integrations={sortedIntegrations}
+          mutate={mutate}
+          date={newDayjs().add(10, 'minute')}
+          brandId={brandId}
+          ideaId={ideaId}
+          campaignId={campaignId}
+          reopenModal={() => ({})}
+        />
+      ),
+      size: '80%',
+    });
+
+    router.replace('/launches', { scroll: false });
+  }, [isLoading, sortedIntegrations]);
   const menuIntegrations = useMemo(() => {
     return orderBy(
       Object.values(
@@ -505,7 +554,7 @@ export const LaunchesComponent = () => {
         >
           <div
             className={clsx(
-              'bg-newBgColorInner p-[20px] flex flex-col gap-[15px] transition-all absolute start-0 top-0 w-full h-full overflow-x-hidden overflow-y-auto scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor'
+              'bg-newBgColorInner p-[20px] flex flex-col gap-[15px] transition-all absolute start-0 top-0 w-full h-full overflow-x-hidden overflow-y-auto scrollbar scrollbar-thumb-transparent hover:scrollbar-thumb-fifth scrollbar-track-transparent hover:scrollbar-track-newBgColor'
             )}
           >
             <div className="flex items-center">

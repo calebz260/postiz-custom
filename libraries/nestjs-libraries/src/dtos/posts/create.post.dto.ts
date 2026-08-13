@@ -111,6 +111,21 @@ export class CreatePostDto {
   @IsDateString()
   date: string;
 
+  // Optional brand/idea association used by the content-marketing layer
+  // (brand management + idea bank) — additive, has no effect on posts
+  // created outside of that flow.
+  @IsOptional()
+  @IsString()
+  brandId?: string;
+
+  @IsOptional()
+  @IsString()
+  ideaId?: string;
+
+  @IsOptional()
+  @IsString()
+  campaignId?: string;
+
   @IsArray()
   @IsDefined()
   @ValidateNested({ each: true })

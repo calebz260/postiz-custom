@@ -42,6 +42,8 @@ import { PreConditionComponent } from '@gitroom/frontend/components/layout/pre-c
 import { AttachToFeedbackIcon } from '@gitroom/frontend/components/new-layout/sentry.feedback.component';
 import { FirstBillingComponent } from '@gitroom/frontend/components/billing/first.billing.component';
 import { TrialTracker } from '@gitroom/frontend/components/layout/gtm.component';
+import { DEMO_USER } from '@gitroom/frontend/mocks/demo-user';
+import { BrandedLoader } from '@gitroom/frontend/components/layout/branded.loader';
 
 const jakartaSans = Plus_Jakarta_Sans({
   weight: ['600', '500', '700'],
@@ -67,10 +69,24 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
     refreshWhenHidden: false,
   });
 
-  if (!user) return null;
+  // In demo mode, use a hardcoded fallback user when there's no session.
+  const isDemoMode =
+    typeof process !== 'undefined' &&
+    process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
+
+  const activeUser = user || (isDemoMode ? DEMO_USER : undefined);
+
+  // Keep showing the loader while the user fetch is pending or retrying
+  // (e.g. the backend is still starting up) instead of redirecting away.
+  // SWR keeps retrying in the background and this re-renders once it
+  // succeeds; a real auth failure (401) is already handled globally by
+  // the afterRequest handler in layout.context.tsx.
+  if (!activeUser) {
+    return <BrandedLoader fullScreen />;
+  }
 
   return (
-    <ContextWrapper user={user}>
+    <ContextWrapper user={activeUser}>
       <CopilotKit
         credentials="include"
         runtimeUrl={backendUrl + '/copilot/chat'}
@@ -94,8 +110,8 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
                 jakartaSans.className
               )}
             >
-              <div>{user?.admin ? <Impersonate /> : <div />}</div>
-              {user.tier === 'FREE' && isGeneral && billingEnabled ? (
+              <div>{activeUser?.admin ? <Impersonate /> : <div />}</div>
+              {activeUser.tier === 'FREE' && isGeneral && billingEnabled ? (
                 <FirstBillingComponent />
               ) : (
                 <>
@@ -106,11 +122,17 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
                       <div
                         id="left-menu"
                         className={clsx(
-                          'fixed h-full w-[64px] start-[17px] flex flex-1 top-0',
-                          user?.admin && 'pt-[60px] max-h-[1000px]:w-[500px]'
+                          // start-[20px] centers the 64px rail inside the
+                          // 80px pill above: the pill's own left edge sits
+                          // at the page's own p-[12px], so centering needs
+                          // 12px + (80 - 64) / 2 = 20px (was 17px, which
+                          // read as the icon column sitting closer to the
+                          // left edge than the right).
+                          'fixed h-full w-[64px] start-[20px] flex flex-1 top-0',
+                          activeUser?.admin && 'pt-[60px] max-h-[1000px]:w-[500px]'
                         )}
                       >
-                        <div className="flex flex-col h-full gap-[32px] flex-1 py-[12px]">
+                        <div className="flex flex-col h-full gap-[32px] flex-1 py-[12px] overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable] scrollbar scrollbar-thumb-transparent hover:scrollbar-thumb-fifth scrollbar-track-transparent hover:scrollbar-track-newBgColorInner">
                           <Logo />
                           <TopMenu />
                         </div>

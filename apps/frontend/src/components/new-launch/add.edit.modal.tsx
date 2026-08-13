@@ -23,6 +23,11 @@ export interface AddEditModalProps {
   mutate: () => void;
   padding?: string;
   customClose?: () => void;
+  // Optional content-marketing association carried through from the idea
+  // bank / brand pages — additive, has no effect when absent.
+  brandId?: string;
+  ideaId?: string;
+  campaignId?: string;
   onlyValues?: Array<{
     content: string;
     id?: string;

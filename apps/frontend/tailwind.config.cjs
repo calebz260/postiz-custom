@@ -136,6 +136,10 @@ module.exports = {
         newMessages: 'newMessages 1s ease-in-out 4s forwards',
         marqueeUp: 'marquee-up 100s linear infinite',
         marqueeDown: 'marquee-down 100s linear infinite',
+        marqueeLeft: 'marquee-left 28s linear infinite',
+        brandPulse: 'brandPulse 1.6s ease-in-out infinite',
+        brandGlow: 'brandGlow 1.6s ease-in-out infinite',
+        progressSlide: 'progressSlide 1.2s ease-in-out infinite',
       },
       boxShadow: {
         yellow: '0 0 60px 20px #6b6237',
@@ -246,6 +250,22 @@ module.exports = {
             backgroundColor: 'var(--color-third)',
             fontWeight: 'normal',
           },
+        },
+        brandPulse: {
+          '0%, 100%': { transform: 'scale(1)', opacity: 1 },
+          '50%': { transform: 'scale(1.08)', opacity: 0.85 },
+        },
+        brandGlow: {
+          '0%, 100%': { opacity: 0.15, transform: 'scale(1)' },
+          '50%': { opacity: 0.45, transform: 'scale(1.15)' },
+        },
+        progressSlide: {
+          '0%': { transform: 'translateX(-100%)' },
+          '100%': { transform: 'translateX(400%)' },
+        },
+        'marquee-left': {
+          '0%': { transform: 'translateX(0)' },
+          '100%': { transform: 'translateX(-50%)' },
         },
       }),
       screens: {

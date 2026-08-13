@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { Post as PostBody } from '@gitroom/nestjs-libraries/dtos/posts/create.post.dto';
 import {
   APPROVED_SUBMIT_FOR_ORDER,
+  ApprovalStatus,
   CreationMethod,
   Post,
   State,
@@ -30,8 +31,40 @@ export class PostsRepository {
     private _comments: PrismaRepository<'comments'>,
     private _tags: PrismaRepository<'tags'>,
     private _tagsPosts: PrismaRepository<'tagsPosts'>,
-    private _errors: PrismaRepository<'errors'>
+    private _errors: PrismaRepository<'errors'>,
+    private _brand: PrismaRepository<'brand'>
   ) {}
+
+  getBrandApprovalGate(brandId: string) {
+    return this._brand.model.brand.findUnique({
+      where: { id: brandId },
+      select: { approvalsEnabled: true },
+    });
+  }
+
+  async getPublishedPostIdsForReport(
+    orgId: string,
+    filters: { brandId?: string; campaignId?: string; pillarId?: string },
+    take = 20
+  ) {
+    const posts = await this._post.model.post.findMany({
+      where: {
+        organizationId: orgId,
+        deletedAt: null,
+        state: 'PUBLISHED',
+        releaseId: { not: null },
+        ...(filters.brandId ? { brandId: filters.brandId } : {}),
+        ...(filters.campaignId ? { campaignId: filters.campaignId } : {}),
+        // Pillar lives on ContentIdea, not directly on Post — a post only
+        // carries a pillar via the idea it was converted from.
+        ...(filters.pillarId ? { idea: { pillarId: filters.pillarId } } : {}),
+      },
+      select: { id: true },
+      orderBy: { publishDate: 'desc' },
+      take,
+    });
+    return posts.map((p) => p.id);
+  }
 
   searchForMissingThreeHoursPosts() {
     return this._post.model.post.findMany({
@@ -170,6 +203,7 @@ export class PostsRepository {
               },
             }
           : {}),
+        ...(query.campaignId ? { campaignId: query.campaignId } : {}),
       },
       select: {
         id: true,
@@ -263,6 +297,7 @@ export class PostsRepository {
       deletedAt: null as Date | null,
       parentPostId: null as string | null,
       intervalInDays: null as number | null,
+      ...(query.campaignId ? { campaignId: query.campaignId } : {}),
 
       integration: {
         deletedAt: null as any,
@@ -517,10 +552,25 @@ export class PostsRepository {
     body: PostBody,
     tags: { value: string; label: string }[],
     creationMethod: CreationMethod,
-    inter?: number
+    inter?: number,
+    brandId?: string,
+    ideaId?: string,
+    campaignId?: string
   ) {
     const posts: Post[] = [];
     const uuid = uuidv4();
+
+    // A post created under a brand that requires approval starts life
+    // already sitting in the review queue — there's no separate "submit"
+    // step. Posts with no brand (the vast majority today) are unaffected.
+    const brandRequiresApproval = brandId
+      ? !!(
+          await this._brand.model.brand.findUnique({
+            where: { id: brandId },
+            select: { approvalsEnabled: true },
+          })
+        )?.approvalsEnabled
+      : false;
 
     for (const value of body.value) {
       const updateData = (type: 'create' | 'update') => ({
@@ -531,6 +581,16 @@ export class PostsRepository {
             organizationId: orgId,
           },
         },
+        ...(brandId ? { brand: { connect: { id: brandId } } } : {}),
+        ...(ideaId ? { idea: { connect: { id: ideaId } } } : {}),
+        ...(campaignId ? { campaign: { connect: { id: campaignId } } } : {}),
+        ...(type === 'create'
+          ? {
+              approvalStatus: brandRequiresApproval
+                ? ApprovalStatus.PENDING
+                : ApprovalStatus.NOT_SUBMITTED,
+            }
+          : {}),
         ...(posts?.[posts.length - 1]?.id
           ? {
               parentPost: {
@@ -549,6 +609,10 @@ export class PostsRepository {
         content: value.content,
         delay: value.delay || 0,
         group: uuid,
+        // Unlike `group` above (regenerated per integration on every save),
+        // this is the one id shared by every platform-variant row created
+        // in this submission — see the schema comment on `submissionGroup`.
+        ...(body.group ? { submissionGroup: body.group } : {}),
         intervalInDays: inter ? +inter : null,
         approvedSubmitForOrder: APPROVED_SUBMIT_FOR_ORDER.NO,
         ...(type === 'create' ? { creationMethod } : {}),
@@ -696,6 +760,13 @@ export class PostsRepository {
       },
       include: {
         integration: true,
+        brand: {
+          select: {
+            id: true,
+            name: true,
+            approvalsEnabled: true,
+          },
+        },
         submittedForOrder: {
           include: {
             posts: {
@@ -712,6 +783,69 @@ export class PostsRepository {
             },
           },
         },
+      },
+    });
+  }
+
+  async updateApprovalStatus(orgId: string, id: string, status: ApprovalStatus) {
+    const post = await this._post.model.post.findFirst({
+      where: { id, organizationId: orgId },
+      select: { group: true, submissionGroup: true },
+    });
+
+    if (!post) {
+      return null;
+    }
+
+    // `group` only threads together follow-up items within ONE platform's
+    // post and gets regenerated on every save, so it can't be used to gate
+    // every platform variant of the same submission — `submissionGroup` is
+    // the one id shared by every platform-variant row created together.
+    // Rows saved before this field existed won't have it, so fall back to
+    // the old (single-platform-only) `group` match for those.
+    await this._post.model.post.updateMany({
+      where: {
+        organizationId: orgId,
+        ...(post.submissionGroup
+          ? { submissionGroup: post.submissionGroup }
+          : { group: post.group }),
+      },
+      data: {
+        approvalStatus: status,
+      },
+    });
+
+    return this._post.model.post.findUnique({ where: { id } });
+  }
+
+  getPendingApprovals(orgId: string) {
+    return this._post.model.post.findMany({
+      where: {
+        organizationId: orgId,
+        deletedAt: null,
+        parentPostId: null,
+        approvalStatus: ApprovalStatus.PENDING,
+        brand: {
+          approvalsEnabled: true,
+        },
+      },
+      include: {
+        integration: true,
+        brand: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+        idea: {
+          select: {
+            id: true,
+            title: true,
+          },
+        },
+      },
+      orderBy: {
+        createdAt: 'asc',
       },
     });
   }

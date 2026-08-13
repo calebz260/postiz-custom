@@ -6,6 +6,7 @@ import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/po
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
 import dayjs from 'dayjs';
 import { WebhooksService } from '@gitroom/nestjs-libraries/database/prisma/webhooks/webhooks.service';
+import { BrandsService } from '@gitroom/nestjs-libraries/database/prisma/brands/brands.service';
 import { AuthorizationActions, Sections } from './permission.exception.class';
 
 export type AppAbility = Ability<[AuthorizationActions, Sections]>;
@@ -16,7 +17,8 @@ export class PermissionsService {
     private _subscriptionService: SubscriptionService,
     private _postsService: PostsService,
     private _integrationService: IntegrationService,
-    private _webhooksService: WebhooksService
+    private _webhooksService: WebhooksService,
+    private _brandsService: BrandsService
   ) {}
   async getPackageOptions(orgId: string) {
     const subscription =
@@ -41,7 +43,8 @@ export class PermissionsService {
     created_at: Date,
     permission: 'USER' | 'ADMIN' | 'SUPERADMIN',
     requestedPermission: Array<[AuthorizationActions, Sections]>,
-    refreshChannelId?: string
+    refreshChannelId?: string,
+    userId?: string
   ) {
     const { can, build } = new AbilityBuilder<
       Ability<[AuthorizationActions, Sections]>
@@ -52,6 +55,17 @@ export class PermissionsService {
       !process.env.STRIPE_PUBLISHABLE_KEY
     ) {
       for (const [action, section] of requestedPermission) {
+        // APPROVALS is a per-resource authorization gate (who can review a
+        // brand's posts), not a billing-tier feature — it must never ride
+        // along with the "no Stripe configured ⇒ grant everything" bypass,
+        // or every member of a self-hosted org (the common no-Stripe setup)
+        // would get approver rights regardless of brand-reviewer assignment.
+        if (section === Sections.APPROVALS) {
+          if (await this.canAccessApprovals(orgId, permission, userId)) {
+            can(action, section);
+          }
+          continue;
+        }
         can(action, section);
       }
       return build({
@@ -134,6 +148,13 @@ export class PermissionsService {
         continue;
       }
 
+      if (section === Sections.APPROVALS) {
+        if (await this.canAccessApprovals(orgId, permission, userId)) {
+          can(action, section);
+          continue;
+        }
+      }
+
       if (
         section === Sections.COMMUNITY_FEATURES &&
         options.community_features
@@ -169,5 +190,21 @@ export class PermissionsService {
         // @ts-ignore
         item.constructor,
     });
+  }
+
+  // Admins/superadmins can always reach approvals, same as before this
+  // brand-reviewer feature existed. A plain member can too, but only if
+  // they're assigned as a reviewer on at least one brand — which brand's
+  // posts they can actually act on is enforced separately in PostsService,
+  // since that's per-resource and CASL sections here aren't.
+  private async canAccessApprovals(
+    orgId: string,
+    permission: 'USER' | 'ADMIN' | 'SUPERADMIN',
+    userId?: string
+  ) {
+    return (
+      ['ADMIN', 'SUPERADMIN'].includes(permission) ||
+      (!!userId && (await this._brandsService.isReviewerForAnyBrand(orgId, userId)))
+    );
   }
 }

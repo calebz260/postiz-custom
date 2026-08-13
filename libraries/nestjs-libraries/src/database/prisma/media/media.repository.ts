@@ -75,12 +75,26 @@ export class MediaRepository {
   async getMedia(org: string, page: number, search?: string) {
     const pageNum = (page || 1) - 1;
     const trimmedSearch = search?.trim();
+    // Match on originalName (the human-friendly file name) as well as name
+    // (the generated storage file name) — older/imported media can have a
+    // null originalName, and Prisma's `contains` never matches null, so
+    // falling back to `name` keeps those rows searchable too.
     const searchFilter = trimmedSearch
       ? {
-          originalName: {
-            contains: trimmedSearch,
-            mode: 'insensitive' as const,
-          },
+          OR: [
+            {
+              originalName: {
+                contains: trimmedSearch,
+                mode: 'insensitive' as const,
+              },
+            },
+            {
+              name: {
+                contains: trimmedSearch,
+                mode: 'insensitive' as const,
+              },
+            },
+          ],
         }
       : {};
     const query = {

@@ -3,7 +3,6 @@
 import { FormProvider, SubmitHandler, useForm } from 'react-hook-form';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import Link from 'next/link';
-import { Button } from '@gitroom/react/form/button';
 import { Input } from '@gitroom/react/form/input';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { classValidatorResolver } from '@hookform/resolvers/class-validator';
@@ -23,6 +22,8 @@ import dynamic from 'next/dynamic';
 import { WalletUiProvider } from '@gitroom/frontend/components/auth/providers/placeholder/wallet.ui.provider';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import useCookie from 'react-use-cookie';
+import { AuthCursorGlow } from '@gitroom/frontend/components/auth/auth-cursor-glow.component';
+import { ShineButton } from '@gitroom/frontend/components/auth/shine-button.component';
 const WalletProvider = dynamic(
   () => import('@gitroom/frontend/components/auth/providers/wallet.provider'),
   {
@@ -148,7 +149,7 @@ export function RegisterAfter({
   return (
     <FormProvider {...form}>
       <form className="flex-1 flex" onSubmit={form.handleSubmit(onSubmit)}>
-        <div className="flex flex-col flex-1">
+        <AuthCursorGlow className="flex flex-col flex-1">
           <div>
             <h1 className="text-[40px] font-[500] -tracking-[0.8px] text-start cursor-pointer">
               {t('sign_up', 'Sign Up')}
@@ -192,6 +193,7 @@ export function RegisterAfter({
                       {...form.register('email')}
                       type="email"
                       placeholder={t('email_address', 'Email Address')}
+                      glow
                     />
                     <Input
                       label="Password"
@@ -200,6 +202,7 @@ export function RegisterAfter({
                       autoComplete="off"
                       type="password"
                       placeholder={t('label_password', 'Password')}
+                      glow
                     />
                   </>
                 )}
@@ -210,6 +213,7 @@ export function RegisterAfter({
                   autoComplete="off"
                   type="text"
                   placeholder={t('label_company', 'Company')}
+                  glow
                 />
               </div>
               <div className={clsx('text-[12px]')}>
@@ -238,13 +242,13 @@ export function RegisterAfter({
               </div>
               <div className="text-center mt-6">
                 <div className="w-full flex">
-                  <Button
+                  <ShineButton
                     type="submit"
                     className="flex-1 rounded-[10px] !h-[52px]"
                     loading={loading}
                   >
                     {t('create_account', 'Create Account')}
-                  </Button>
+                  </ShineButton>
                 </div>
                 <p className="mt-4 text-sm">
                   {t('already_have_an_account', 'Already Have An Account?')}
@@ -259,7 +263,7 @@ export function RegisterAfter({
               </div>
             </div>
           </div>
-        </div>
+        </AuthCursorGlow>
       </form>
     </FormProvider>
   );

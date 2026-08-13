@@ -38,6 +38,7 @@ export class CompressionWrapper<M = any, B = any> extends Compressor<any, any> {
 export function useUppyUploader(props: {
   // @ts-ignore
   onUploadSuccess: (result: UploadResult) => void;
+  onUploadError?: (message: string) => void;
   onStart: () => void;
   onEnd: () => void;
   allowedFileTypes: string;
@@ -205,6 +206,25 @@ export function useUppyUploader(props: {
       console.log(result);
       for (const file of [...result.successful]) {
         uppy2.removeFile(file.id);
+      }
+
+      // Uppy silently drops files that fail after upload has started (server
+      // rejection, network error, etc.) — without this, a failed upload just
+      // vanishes and looks to the user like "the media I added isn't there".
+      const failed = result.failed || [];
+      if (failed.length) {
+        const reason =
+          (failed[0] as any)?.response?.body?.message ||
+          (failed[0] as any)?.error ||
+          'Unknown error';
+        props.onUploadError?.(
+          failed.length === 1
+            ? `Failed to upload "${failed[0].name}": ${reason}`
+            : `${failed.length} files failed to upload: ${reason}`
+        );
+        for (const file of failed) {
+          uppy2.removeFile(file.id);
+        }
       }
 
       props.onEnd();

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getCookieUrlFromDomain } from '@gitroom/helpers/subdomain/subdomain.management';
 import { internalFetch } from '@gitroom/helpers/utils/internal.fetch';
+import { cleanEnvUrl } from '@gitroom/helpers/utils/clean.env.url';
 import acceptLanguage from 'accept-language';
 import {
   cookieName,
@@ -12,6 +13,7 @@ acceptLanguage.languages(languages);
 
 // This function can be marked `async` if using `await` inside
 export async function proxy(request: NextRequest) {
+  const frontendUrl = cleanEnvUrl(process.env.FRONTEND_URL);
   const nextUrl = request.nextUrl;
   const authCookie =
     request.cookies.get('auth') ||
@@ -74,7 +76,7 @@ export async function proxy(request: NextRequest) {
           }
         : {}),
       maxAge: -1,
-      domain: getCookieUrlFromDomain(process.env.FRONTEND_URL!),
+      domain: getCookieUrlFromDomain(frontendUrl!),
     });
     return response;
   }
@@ -119,7 +121,7 @@ export async function proxy(request: NextRequest) {
               secure: true,
               httpOnly: true,
               sameSite: false,
-              domain: getCookieUrlFromDomain(process.env.FRONTEND_URL!),
+              domain: getCookieUrlFromDomain(frontendUrl!),
             }
           : {}),
         expires: new Date(Date.now() + 15 * 60 * 1000),
@@ -149,7 +151,7 @@ export async function proxy(request: NextRequest) {
                 secure: true,
                 httpOnly: true,
                 sameSite: false,
-                domain: getCookieUrlFromDomain(process.env.FRONTEND_URL!),
+                domain: getCookieUrlFromDomain(frontendUrl!),
               }
             : {}),
           expires: new Date(Date.now() + 15 * 60 * 1000),

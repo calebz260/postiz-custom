@@ -93,7 +93,11 @@ export class PublicIntegrationsController {
     return this._mediaService.saveFile(
       org.id,
       getFile.originalname,
-      getFile.path
+      getFile.path,
+      // getFile.originalname is the generated storage file name, not the
+      // real one — the actual uploaded file name only exists on the
+      // Multer file itself, so it must be captured here or it's lost.
+      file.originalname || undefined
     );
   }
 
@@ -154,10 +158,22 @@ export class PublicIntegrationsController {
       encoding: '',
     });
 
+    // Best-effort human-readable name from the source URL, so this import
+    // is still findable by name/search instead of only by generated id.
+    let originalName: string | undefined;
+    try {
+      originalName = decodeURIComponent(
+        new URL(body.url).pathname.split('/').pop() || ''
+      ) || undefined;
+    } catch {
+      originalName = undefined;
+    }
+
     return this._mediaService.saveFile(
       org.id,
       getFile.originalname,
-      getFile.path
+      getFile.path,
+      originalName
     );
   }
 

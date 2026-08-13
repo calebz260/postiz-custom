@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   ValidationPipe,
 } from '@nestjs/common';
@@ -14,6 +15,7 @@ import {
   From,
   CreationMethod,
   State,
+  ApprovalStatus,
 } from '@prisma/client';
 import { GetPostsDto } from '@gitroom/nestjs-libraries/dtos/posts/get.posts.dto';
 import { GetPostsListDto } from '@gitroom/nestjs-libraries/dtos/posts/get.posts.list.dto';
@@ -53,6 +55,10 @@ import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import { stripHtmlValidation } from '@gitroom/helpers/utils/strip.html.validation';
 import { weightedLength } from '@gitroom/helpers/utils/count.length';
+import { ContentIdeasService } from '@gitroom/nestjs-libraries/database/prisma/content-ideas/content-ideas.service';
+import { NotificationService } from '@gitroom/nestjs-libraries/database/prisma/notifications/notification.service';
+import { BrandsService } from '@gitroom/nestjs-libraries/database/prisma/brands/brands.service';
+import { CampaignsService } from '@gitroom/nestjs-libraries/database/prisma/campaigns/campaigns.service';
 
 type PostWithConditionals = Post & {
   integration?: Integration;
@@ -70,7 +76,11 @@ export class PostsService {
     private _shortLinkService: ShortLinkService,
     private _openaiService: OpenaiService,
     private _temporalService: TemporalService,
-    private _refreshIntegrationService: RefreshIntegrationService
+    private _refreshIntegrationService: RefreshIntegrationService,
+    private _contentIdeasService: ContentIdeasService,
+    private _notificationService: NotificationService,
+    private _brandsService: BrandsService,
+    private _campaignsService: CampaignsService
   ) {}
 
   searchForMissingThreeHoursPosts() {
@@ -230,6 +240,56 @@ export class PostsService {
     }
 
     return [];
+  }
+
+  // Basic analytics report: rolls up the existing per-post analytics
+  // (checkPostAnalytics, already used by the single-post statistics modal)
+  // across every published post in a brand/campaign — no new analytics
+  // pipeline, just a sum over the same AnalyticsData[] shape so the existing
+  // platform-analytics cards can render it unchanged.
+  async getAnalyticsReport(
+    orgId: string,
+    filters: { brandId?: string; campaignId?: string; pillarId?: string },
+    date: number
+  ) {
+    const postIds = await this._postRepository.getPublishedPostIdsForReport(
+      orgId,
+      filters
+    );
+
+    const perPost = await Promise.all(
+      postIds.map((id) =>
+        this.checkPostAnalytics(orgId, id, date).catch(() => [])
+      )
+    );
+
+    const totals = new Map<string, { total: number; percentageChange: number[] }>();
+    for (const result of perPost) {
+      if (!Array.isArray(result)) {
+        continue;
+      }
+      for (const item of result) {
+        const sum = (item.data || []).reduce(
+          (acc, curr) => acc + (Number(curr.total) || 0),
+          0
+        );
+        const existing = totals.get(item.label) || {
+          total: 0,
+          percentageChange: [],
+        };
+        existing.total += sum;
+        existing.percentageChange.push(item.percentageChange || 0);
+        totals.set(item.label, existing);
+      }
+    }
+
+    return Array.from(totals.entries()).map(([label, { total, percentageChange }]) => ({
+      label,
+      data: [{ total: String(total), date: dayjs().format('YYYY-MM-DD') }],
+      percentageChange:
+        percentageChange.reduce((a, b) => a + b, 0) /
+        (percentageChange.length || 1),
+    }));
   }
 
   async getStatistics(orgId: string, id: string) {
@@ -873,12 +933,111 @@ export class PostsService {
     return '';
   }
 
+  // Approval/campaign gating lives entirely here, upstream of the workflow —
+  // a post that hasn't been approved never reaches startWorkflow, so no
+  // Temporal workflow/activity needed to change for this.
+  private async assertSchedulable(
+    brandId?: string,
+    approvalStatus?: ApprovalStatus
+  ) {
+    if (!brandId) {
+      return;
+    }
+    const brand = await this._postRepository.getBrandApprovalGate(brandId);
+    if (brand?.approvalsEnabled && approvalStatus !== 'APPROVED') {
+      throw new BadRequestException(
+        'This post belongs to a brand that requires approval before it can be scheduled or published. Save it as a draft and wait for a reviewer to approve it.'
+      );
+    }
+  }
+
+  // brandId/ideaId/campaignId on CreatePostDto are client-supplied ids —
+  // every one of them must be verified to actually belong to the caller's
+  // organization before being connected to a Post, otherwise a caller could
+  // link (and later read back, via includes) another organization's brand,
+  // idea, or campaign. A campaign always belongs to exactly one brand, so a
+  // post submitted with only a campaignId (no brandId) still needs to be
+  // gated by — and linked to — that campaign's own brand; without this, the
+  // approval gate could be bypassed entirely by omitting brandId.
+  private async resolveContentMarketingRefs(
+    orgId: string,
+    body: Pick<CreatePostDto, 'brandId' | 'ideaId' | 'campaignId'>
+  ) {
+    let brandId = body.brandId;
+
+    if (brandId && !(await this._brandsService.getBrandById(orgId, brandId))) {
+      throw new BadRequestException('Invalid brand');
+    }
+
+    if (body.campaignId) {
+      const campaign = await this._campaignsService.getCampaignById(
+        orgId,
+        body.campaignId
+      );
+      if (!campaign) {
+        throw new BadRequestException('Invalid campaign');
+      }
+      brandId = brandId || campaign.brand?.id;
+    }
+
+    if (
+      body.ideaId &&
+      !(await this._contentIdeasService.getContentIdeaById(
+        orgId,
+        body.ideaId
+      ))
+    ) {
+      throw new BadRequestException('Invalid content idea');
+    }
+
+    return { brandId, ideaId: body.ideaId, campaignId: body.campaignId };
+  }
+
   async createPost(
     orgId: string,
     body: CreatePostDto,
     creationMethod: CreationMethod
   ): Promise<any[]> {
+    // brandId/ideaId/campaignId are client-supplied — verify they belong to
+    // this org (and resolve the effective brand when only a campaign was
+    // given) before they're used for the approval gate or connected below.
+    const { brandId, ideaId, campaignId } =
+      await this.resolveContentMarketingRefs(orgId, body);
+
+    // The vast majority of posts have no brand at all, so skip the lookups
+    // below entirely for the classic no-brand flow — same zero-overhead
+    // behavior as before this check existed.
+    if (brandId && (body.type === 'schedule' || body.type === 'now')) {
+      // Scheduling covers two cases: brand-new content (can never already
+      // be APPROVED, so a brand that requires approval blocks it outright
+      // and forces a draft save first) and re-submitting an existing draft
+      // that a reviewer may have since approved. Check every platform
+      // variant in this submission against its own real approvalStatus —
+      // previously this always passed `undefined`, which meant approving a
+      // post had no effect and it could never actually be scheduled.
+      for (const post of body.posts) {
+        const existingId = (post.value || []).find((v) => v.id)?.id;
+        const existingPost = existingId
+          ? await this._postRepository.getPostById(existingId, orgId)
+          : undefined;
+        // Only trust the fetched approvalStatus if it's actually the same
+        // brand's post being re-submitted — otherwise a client could pass
+        // the id of an unrelated already-APPROVED post (under any brand,
+        // gated or not) to bypass this brand's approval gate entirely.
+        // @ts-ignore -- brand is included by getPostById but not on the base Post type
+        const approvalStatus =
+          existingPost?.brand?.id === brandId
+            ? existingPost?.approvalStatus
+            : undefined;
+        await this.assertSchedulable(brandId, approvalStatus);
+      }
+    }
+
     const postList = [];
+    // A brand-with-approvals post starts life PENDING at creation time (see
+    // `createOrUpdatePost`) — fire the reviewer notification at most once per
+    // submission, not once per platform variant it was posted to.
+    let notifiedPendingApproval = false;
     for (const post of body.posts) {
       const provider = this._integrationManager.getSocialIntegration(
         (post.settings as any)?.__type
@@ -907,11 +1066,28 @@ export class PostsService {
         post,
         body.tags,
         creationMethod,
-        body.inter
+        body.inter,
+        brandId,
+        ideaId,
+        campaignId
       );
 
       if (!posts?.length) {
         return [] as any[];
+      }
+
+      if (!notifiedPendingApproval && posts[0].approvalStatus === 'PENDING') {
+        notifiedPendingApproval = true;
+        this._notificationService
+          .inAppNotification(
+            orgId,
+            'A post is waiting for your approval',
+            `A new post was created under a brand that requires approval before it can be scheduled. Review it here: ${process.env.FRONTEND_URL}/approvals`,
+            true,
+            false,
+            'info'
+          )
+          .catch(() => {});
       }
 
       if (body.type !== 'update') {
@@ -921,6 +1097,14 @@ export class PostsService {
           orgId,
           posts[0].state
         ).catch((err) => {});
+      }
+
+      // Best-effort: a draft created from a content idea marks that idea as
+      // converted. Never blocks or fails post creation if it errors.
+      if (ideaId && body.type !== 'update') {
+        this._contentIdeasService
+          .markConverted(orgId, ideaId)
+          .catch(() => {});
       }
 
       Sentry.metrics.count('post_created', 1);
@@ -951,6 +1135,15 @@ export class PostsService {
       throw new BadRequestException('Post not found');
     }
 
+    if (status === 'schedule') {
+      await this.assertSchedulable(
+        // @ts-ignore -- brand is included by getPostById but not on the base Post type
+        getPostById.brand?.id,
+        // @ts-ignore
+        getPostById.approvalStatus
+      );
+    }
+
     const state: State = status === 'draft' ? 'DRAFT' : 'QUEUE';
     await this._postRepository.changeState(id, state);
 
@@ -964,6 +1157,121 @@ export class PostsService {
     } catch (err) {}
 
     return { id, state };
+  }
+
+  async getPendingApprovals(
+    orgId: string,
+    userId: string,
+    role: 'USER' | 'ADMIN' | 'SUPERADMIN'
+  ) {
+    const posts = await this._postRepository.getPendingApprovals(orgId);
+
+    // A post targeting multiple platforms produces one row per platform,
+    // all sharing the same `submissionGroup` — collapse those down to a
+    // single card per logical post (approving/rejecting it moves every
+    // platform together, see `updateApprovalStatus`). Rows saved before
+    // `submissionGroup` existed have no group to collapse by, so each is
+    // shown on its own, exactly as before.
+    const seen = new Set<string>();
+    const deduped = posts.filter((post) => {
+      const key = post.submissionGroup || post.id;
+      if (seen.has(key)) {
+        return false;
+      }
+      seen.add(key);
+      return true;
+    });
+
+    // Admins/superadmins see every pending post, same as before per-brand
+    // reviewers existed. A plain member only reaches this endpoint at all
+    // if they're a reviewer on at least one brand (see the APPROVALS CASL
+    // check), and only sees the brands they're actually assigned to.
+    if (['ADMIN', 'SUPERADMIN'].includes(role)) {
+      return deduped;
+    }
+
+    const brandIds = Array.from(
+      new Set(deduped.map((post: any) => post.brand?.id).filter(Boolean))
+    );
+    const reviewableBrandIds = new Set(
+      (
+        await Promise.all(
+          brandIds.map(async (brandId) => ({
+            brandId,
+            reviewerIds: await this._brandsService.getReviewerUserIds(
+              brandId as string
+            ),
+          }))
+        )
+      )
+        .filter(({ reviewerIds }) => reviewerIds.includes(userId))
+        .map(({ brandId }) => brandId)
+    );
+
+    return deduped.filter((post: any) =>
+      reviewableBrandIds.has(post.brand?.id)
+    );
+  }
+
+  async reviewApproval(
+    orgId: string,
+    id: string,
+    status: 'APPROVED' | 'REJECTED',
+    userId: string,
+    role: 'USER' | 'ADMIN' | 'SUPERADMIN',
+    comment?: string
+  ) {
+    const post = await this._postRepository.getPostById(id, orgId);
+    if (!post) {
+      throw new BadRequestException('Post not found');
+    }
+
+    // @ts-ignore -- brand is included by getPostById but not on the base Post type
+    const brandId = post.brand?.id;
+    if (!['ADMIN', 'SUPERADMIN'].includes(role)) {
+      // A non-admin only reaches this endpoint at all because they're a
+      // reviewer on *some* brand (the APPROVALS CASL gate) — that must not
+      // let them act on a post that isn't gated by a brand they're actually
+      // assigned to review.
+      const reviewerIds = brandId
+        ? await this._brandsService.getReviewerUserIds(brandId)
+        : [];
+      if (!reviewerIds.includes(userId)) {
+        throw new ForbiddenException(
+          'You are not an assigned reviewer for this post'
+        );
+      }
+    }
+
+    await this._postRepository.updateApprovalStatus(
+      orgId,
+      id,
+      status === 'APPROVED' ? ApprovalStatus.APPROVED : ApprovalStatus.REJECTED
+    );
+
+    if (comment) {
+      await this._postRepository.createComment(orgId, userId, id, comment);
+    }
+
+    // Posts aren't tracked per-creator today, so — same as the pending-review
+    // notification above — this goes to the whole org rather than a single
+    // user, matching the only existing `inAppNotification` call site's style.
+    this._notificationService
+      .inAppNotification(
+        orgId,
+        status === 'APPROVED' ? 'Your post was approved' : 'Your post was rejected',
+        status === 'APPROVED'
+          ? 'A reviewer approved a post pending approval — it can now be scheduled.'
+          : `A reviewer rejected a post pending approval.${
+              comment ? ` Comment: ${comment}` : ''
+            }`,
+        true,
+        false,
+        status === 'APPROVED' ? 'success' : 'fail'
+      )
+      .catch(() => {});
+
+    return { id, status };
   }
 
   async changeDate(

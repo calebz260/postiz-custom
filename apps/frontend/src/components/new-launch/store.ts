@@ -63,6 +63,7 @@ interface StoreState {
   deleteGlobalValue: (index: number) => void;
   deleteInternalValue: (integrationId: string, index: number) => void;
   addRemoveInternal: (integrationId: string) => void;
+  copyCurrentToAllPlatforms: () => void;
   changeOrderGlobal: (index: number, direction: 'up' | 'down') => void;
   changeOrderInternal: (
     integrationId: string,
@@ -323,6 +324,21 @@ export const useLaunchStore = create<StoreState>()((set) => ({
             integrationValue: state.global.slice(0).map((p) => p),
           },
         ],
+      };
+    }),
+  // Makes whatever content is currently being viewed (global, or the
+  // active integration's own override) the shared content for every
+  // platform: it becomes the new `global`, and every per-platform
+  // customization is discarded so all integrations read from it again.
+  copyCurrentToAllPlatforms: () =>
+    set((state) => {
+      const currentContent =
+        state.internal.find((p) => p.integration.id === state.current)
+          ?.integrationValue ?? state.global;
+
+      return {
+        global: currentContent.slice(0).map((p) => ({ ...p })),
+        internal: [],
       };
     }),
   changeOrderGlobal: (index: number, direction: 'up' | 'down') =>

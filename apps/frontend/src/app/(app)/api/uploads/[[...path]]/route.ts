@@ -29,15 +29,37 @@ export const GET = async (
   }
 ) => {
   const { path } = await context.params;
-  const base = resolve(process.env.UPLOAD_DIRECTORY!);
+
+  if (!process.env.UPLOAD_DIRECTORY) {
+    // Misconfiguration, not a missing file — surface it distinctly in the
+    // logs instead of letting resolve(undefined) throw an unhandled
+    // exception below, which just looks like a generic broken image.
+    console.error(
+      'UPLOAD_DIRECTORY is not set but a local media file was requested. Set UPLOAD_DIRECTORY in .env to the same path used by the backend.'
+    );
+    return new NextResponse('Upload directory is not configured', {
+      status: 500,
+    });
+  }
+
+  const base = resolve(process.env.UPLOAD_DIRECTORY);
   const filePath = resolve(base, (path ?? []).join('/'));
   // Confine reads to UPLOAD_DIRECTORY. resolve() collapses any `..` segments
   // (including URL-decoded ones), so this blocks every path-traversal variant.
   if (filePath !== base && !filePath.startsWith(base + sep)) {
     return new NextResponse('Not found', { status: 404 });
   }
+
+  let fileStats;
+  try {
+    fileStats = statSync(filePath);
+  } catch {
+    // File genuinely missing (e.g. UPLOAD_DIRECTORY doesn't match where the
+    // backend actually wrote it) — a clean 404 beats an unhandled throw.
+    return new NextResponse('Not found', { status: 404 });
+  }
+
   const response = createReadStream(filePath);
-  const fileStats = statSync(filePath);
   const contentType = mime.getType(filePath) || 'application/octet-stream';
   const iterator = nodeStreamToIterator(response);
   const webStream = iteratorToStream(iterator);

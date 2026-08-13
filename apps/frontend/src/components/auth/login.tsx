@@ -3,7 +3,6 @@
 import { useForm, SubmitHandler, FormProvider } from 'react-hook-form';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import Link from 'next/link';
-import { Button } from '@gitroom/react/form/button';
 import { Input } from '@gitroom/react/form/input';
 import { useMemo, useState } from 'react';
 import { classValidatorResolver } from '@hookform/resolvers/class-validator';
@@ -15,6 +14,8 @@ import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { FarcasterProvider } from '@gitroom/frontend/components/auth/providers/farcaster.provider';
 import WalletProvider from '@gitroom/frontend/components/auth/providers/wallet.provider';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import { AuthCursorGlow } from '@gitroom/frontend/components/auth/auth-cursor-glow.component';
+import { ShineButton } from '@gitroom/frontend/components/auth/shine-button.component';
 type Inputs = {
   email: string;
   password: string;
@@ -63,7 +64,7 @@ export function Login() {
   return (
     <FormProvider {...form}>
       <form className="flex-1 flex" onSubmit={form.handleSubmit(onSubmit)}>
-        <div className="flex flex-col flex-1">
+        <AuthCursorGlow className="flex flex-col flex-1">
           <div>
             <h1 className="text-[40px] font-[500] -tracking-[0.8px] text-start cursor-pointer">
               {t('sign_in', 'Sign In')}
@@ -100,6 +101,7 @@ export function Login() {
                   {...form.register('email')}
                   type="email"
                   placeholder={t('email_address', 'Email Address')}
+                  glow
                 />
                 <Input
                   label="Password"
@@ -108,6 +110,7 @@ export function Login() {
                   autoComplete="off"
                   type="password"
                   placeholder={t('label_password', 'Password')}
+                  glow
                 />
               </div>
               {notActivated && (
@@ -128,13 +131,13 @@ export function Login() {
               )}
               <div className="text-center mt-6">
                 <div className="w-full flex">
-                  <Button
+                  <ShineButton
                     type="submit"
                     className="flex-1 rounded-[10px] !h-[52px]"
                     loading={loading}
                   >
                     {t('sign_in_1', 'Sign in')}
-                  </Button>
+                  </ShineButton>
                 </div>
                 <p className="mt-4 text-sm">
                   {t('don_t_have_an_account', "Don't Have An Account?")}&nbsp;
@@ -153,7 +156,7 @@ export function Login() {
               </div>
             </div>
           </div>
-        </div>
+        </AuthCursorGlow>
       </form>
     </FormProvider>
   );

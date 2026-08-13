@@ -37,6 +37,10 @@ import { ApprovedAppsController } from '@gitroom/backend/api/routes/approved-app
 import { OAuthController, OAuthAuthorizedController } from '@gitroom/backend/api/routes/oauth.controller';
 import { AnnouncementsController } from '@gitroom/backend/api/routes/announcements.controller';
 import { AdminController } from '@gitroom/backend/api/routes/admin.controller';
+import { BrandsController } from '@gitroom/backend/api/routes/brands.controller';
+import { ContentPillarsController } from '@gitroom/backend/api/routes/content-pillars.controller';
+import { ContentIdeasController } from '@gitroom/backend/api/routes/content-ideas.controller';
+import { CampaignsController } from '@gitroom/backend/api/routes/campaigns.controller';
 import { AuthProviderManager } from '@gitroom/backend/services/auth/providers/providers.manager';
 import { GithubProvider } from '@gitroom/backend/services/auth/providers/github.provider';
 import { GoogleProvider } from '@gitroom/backend/services/auth/providers/google.provider';
@@ -64,6 +68,10 @@ const authenticatedController = [
   OAuthAuthorizedController,
   AnnouncementsController,
   AdminController,
+  BrandsController,
+  ContentPillarsController,
+  ContentIdeasController,
+  CampaignsController,
 ];
 @Module({
   imports: [UploadModule],

@@ -140,7 +140,11 @@ function getDateRange(display: string, referenceDate?: string) {
 export const CalendarWeekProvider: FC<{
   children: ReactNode;
   integrations: Integrations[];
-}> = ({ children, integrations }) => {
+  // Scopes both the calendar and list views to one campaign's posts — used
+  // by the campaign detail report. Omitted everywhere else, so the default
+  // /launches calendar's query is unaffected.
+  campaignId?: string;
+}> = ({ children, integrations, campaignId }) => {
   const fetch = useFetch();
   const [internalData, setInternalData] = useState([] as any[]);
   const [trendings] = useState<string[]>([]);
@@ -189,11 +193,12 @@ export const CalendarWeekProvider: FC<{
       customer: filters?.customer?.toString() || '',
       startDate: newDayjs(filters.startDate).startOf('day').utc().format(),
       endDate: newDayjs(filters.endDate).endOf('day').utc().format(),
+      ...(campaignId ? { campaignId } : {}),
     }).toString();
 
     const data = await (await fetch(`/posts?${modifiedParams}`)).json();
     return expandPosts(data);
-  }, [filters, params]);
+  }, [filters, params, campaignId]);
 
   // List view data fetcher
   const listParams = useMemo(() => {
@@ -202,8 +207,9 @@ export const CalendarWeekProvider: FC<{
       limit: '100',
       customer: filters?.customer?.toString() || '',
       state: listState,
+      ...(campaignId ? { campaignId } : {}),
     }).toString();
-  }, [listPage, filters.customer, listState]);
+  }, [listPage, filters.customer, listState, campaignId]);
 
   const loadListData = useCallback(async () => {
     const response = await fetch(`/posts/list?${listParams}`);
@@ -216,7 +222,7 @@ export const CalendarWeekProvider: FC<{
     isLoading: calendarIsLoading,
     mutate: mutateCalendar,
   } = useSWR(
-    filters.display !== 'list' ? `/posts-${params}` : null,
+    filters.display !== 'list' ? `/posts-${params}-${campaignId || ''}` : null,
     loadData,
     {
       refreshInterval: 3600000,

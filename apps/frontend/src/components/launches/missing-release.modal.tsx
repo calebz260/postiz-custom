@@ -88,14 +88,14 @@ export const MissingReleaseModal: FC<{
           'Select the content that matches this post:'
         )}
       </div>
-      <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-[10px] max-h-[400px] overflow-y-auto scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor p-[4px]">
+      <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-[10px] max-h-[400px] overflow-y-auto scrollbar scrollbar-thumb-transparent hover:scrollbar-thumb-fifth scrollbar-track-transparent hover:scrollbar-track-newBgColor p-[4px]">
         {data.map((item: { id: string; url: string }) => (
           <div
             key={item.id}
             onClick={() => setSelected(item.id)}
             className={`cursor-pointer rounded-[8px] overflow-hidden border-2 transition-all ${
               selected === item.id
-                ? 'border-[#612BD3] scale-[1.02]'
+                ? 'border-[#1B6FC9] scale-[1.02]'
                 : 'border-transparent hover:border-textColor/20'
             }`}
           >

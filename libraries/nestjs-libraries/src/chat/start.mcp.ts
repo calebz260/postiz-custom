@@ -7,6 +7,7 @@ import { OrganizationService } from '@gitroom/nestjs-libraries/database/prisma/o
 import { OAuthService } from '@gitroom/nestjs-libraries/database/prisma/oauth/oauth.service';
 import { runWithContext } from './async.storage';
 import { createOAuthMiddleware } from './oauth-middleware';
+import { cleanEnvUrl } from '@gitroom/helpers/utils/clean.env.url';
 const fixAcceptHeader = (req: Request) => {
   const value = 'application/json, text/event-stream';
   req.headers.accept = value;
@@ -19,6 +20,11 @@ const fixAcceptHeader = (req: Request) => {
 };
 
 export const startMcp = async (app: INestApplication) => {
+  const backendUrl = cleanEnvUrl(process.env.NEXT_PUBLIC_BACKEND_URL);
+  const overrideBackendUrl =
+    cleanEnvUrl(process.env.NEXT_PUBLIC_OVERRIDE_BACKEND_URL) || backendUrl;
+  const frontendUrl = cleanEnvUrl(process.env.FRONTEND_URL);
+
   const mastraService = app.get(MastraService, { strict: false });
   const organizationService = app.get(OrganizationService, { strict: false });
   const oauthService = app.get(OAuthService, { strict: false });
@@ -47,8 +53,8 @@ export const startMcp = async (app: INestApplication) => {
 
   const oauthMiddleware = createOAuthMiddleware({
     oauth: {
-      resource: new URL('/mcp-oauth', process.env.NEXT_PUBLIC_BACKEND_URL!).toString(),
-      authorizationServers: [process.env.NEXT_PUBLIC_BACKEND_URL!],
+      resource: new URL('/mcp-oauth', backendUrl!).toString(),
+      authorizationServers: [backendUrl!],
       validateToken: async (token: string) => {
         const org = await resolveAuth(token);
         if (!org) {
@@ -68,7 +74,7 @@ export const startMcp = async (app: INestApplication) => {
   }
 
   app.use('/.well-known/oauth-protected-resource', async (req: Request, res: Response) => {
-    const url = new URL('/.well-known/oauth-protected-resource', process.env.NEXT_PUBLIC_BACKEND_URL);
+    const url = new URL('/.well-known/oauth-protected-resource', backendUrl);
     await oauthMiddleware(req, res, url);
   });
 
@@ -84,9 +90,9 @@ export const startMcp = async (app: INestApplication) => {
     res.setHeader('Content-Type', 'application/json');
     res.setHeader('Cache-Control', 'max-age=3600');
     res.json({
-      issuer: process.env.NEXT_PUBLIC_BACKEND_URL,
-      authorization_endpoint: `${process.env.FRONTEND_URL}/oauth/authorize`,
-      token_endpoint: `${process.env.NEXT_PUBLIC_OVERRIDE_BACKEND_URL || process.env.NEXT_PUBLIC_BACKEND_URL}/oauth/token`,
+      issuer: backendUrl,
+      authorization_endpoint: `${frontendUrl}/oauth/authorize`,
+      token_endpoint: `${overrideBackendUrl}/oauth/token`,
       response_types_supported: ['code'],
       grant_types_supported: ['authorization_code'],
       code_challenge_methods_supported: ['S256'],
@@ -101,7 +107,7 @@ export const startMcp = async (app: INestApplication) => {
       return;
     }
 
-    const url = new URL('/mcp-oauth', process.env.NEXT_PUBLIC_BACKEND_URL);
+    const url = new URL('/mcp-oauth', backendUrl);
 
     const result = await oauthMiddleware(req, res, url);
     if (!result.proceed) return;
@@ -162,7 +168,7 @@ export const startMcp = async (app: INestApplication) => {
       return;
     }
 
-    const url = new URL('/mcp', process.env.NEXT_PUBLIC_BACKEND_URL);
+    const url = new URL('/mcp', backendUrl);
 
     fixAcceptHeader(req);
     // @ts-ignore
@@ -202,10 +208,7 @@ export const startMcp = async (app: INestApplication) => {
       return;
     }
 
-    const url = new URL(
-      `/mcp/${req.params.id}`,
-      process.env.NEXT_PUBLIC_BACKEND_URL
-    );
+    const url = new URL(`/mcp/${req.params.id}`, backendUrl);
 
     fixAcceptHeader(req);
     await runWithContext(
@@ -248,7 +251,7 @@ export const startMcp = async (app: INestApplication) => {
       return;
     }
 
-    const url = new URL(req.originalUrl, process.env.NEXT_PUBLIC_BACKEND_URL);
+    const url = new URL(req.originalUrl, backendUrl);
 
     await runWithContext(
       // @ts-ignore
