@@ -133,6 +133,11 @@ services:
       POSTGRES_PASSWORD: postiz-password
       POSTGRES_USER: postiz-user
       POSTGRES_DB: postiz-db-local
+    # Published so the apps can be run from source (pnpm dev) and so DB tooling
+    # works, matching docker-compose.dev.yaml. Without this, only containers on
+    # postiz-network can reach the database.
+    ports:
+      - '5432:5432'
     volumes:
       - postgres-volume:/var/lib/postgresql/data
     networks:
@@ -155,6 +160,9 @@ services:
       interval: 10s
       timeout: 3s
       retries: 3
+    # Published for the same reason as postgres above.
+    ports:
+      - '6379:6379'
     volumes:
       - postiz-redis-data:/data
     networks:
