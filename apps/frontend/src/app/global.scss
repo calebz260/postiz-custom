@@ -799,12 +799,24 @@ html[dir='rtl'] [dir='ltr'] {
 
 /* Media library grid tile. Six across was applied at every viewport width, so
    on a narrow window each tile collapsed to a sixth of the screen and the
-   thumbnails became unreadable. Step the column count down using the same
-   breakpoints declared in tailwind.config.cjs (tablet <=1300, mobile <=1025,
-   xs <=401); the >1300px desktop layout is deliberately unchanged. */
+   thumbnails became unreadable. Step the column count down using the
+   breakpoints already declared in tailwind.config.cjs (iconBreak <=1560,
+   tablet <=1300, mobile <=1025, xs <=401).
+
+   The steps are chosen to keep the rendered tile roughly 240-300px wide at
+   every width rather than to divide the screen evenly: dropping straight from
+   6 to 4 at 1300 made the tile jump about 217px -> 300px, so the 5-column step
+   at 1560 smooths that out. */
 .w8-max {
   width: calc(100% / 6);
   max-width: calc(100% / 6);
+}
+
+@media (max-width: 1560px) {
+  .w8-max {
+    width: calc(100% / 5);
+    max-width: calc(100% / 5);
+  }
 }
 
 @media (max-width: 1300px) {
