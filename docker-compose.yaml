@@ -143,7 +143,11 @@ services:
       timeout: 3s
       retries: 3
   postiz-redis:
-    image: redis:7.2
+    # Must stay in sync with docker-compose.dev.yaml. The dev stack runs 7.4,
+    # which writes RDB format v12; pinning 7.2 here made Redis crash-loop with
+    # "Can't handle RDB format version 12" on any volume the dev stack had
+    # touched, leaving postiz stuck on "dependency failed to start".
+    image: redis:7-alpine # 7.4.0
     container_name: postiz-redis
     restart: always
     healthcheck:
