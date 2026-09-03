@@ -424,14 +424,17 @@ export const MediaBox: FC<{
       <div className="flex flex-col flex-1">
         <div
           className={clsx(
-            'flex items-center gap-[12px]',
+            'flex items-center gap-[12px] flex-wrap',
             !isLoading &&
               !data?.results?.length &&
               !debouncedSearch &&
               'hidden'
           )}
         >
-          <div className="flex-1">
+          {/* min-w keeps the search field usable instead of letting flex-1
+              crush it to nothing; the toolbar wraps the buttons onto a second
+              line once there isn't room for both. */}
+          <div className="flex-1 min-w-[200px]">
             <input
               type="text"
               value={search}
@@ -503,7 +506,7 @@ export const MediaBox: FC<{
                         "You don't have any media yet"
                       )}
                 </div>
-                <div className="whitespace-pre-line text-newTextColor/[0.6] text-center">
+                <div className="whitespace-pre-line text-newTextColor/[0.6] text-center px-[16px]">
                   {t(
                     'select_or_upload_pictures_max_1gb',
                     'Select or upload pictures (maximum 1 GB per upload).'
@@ -514,7 +517,7 @@ export const MediaBox: FC<{
                     'You can also drag & drop pictures.'
                   )}
                 </div>
-                <div className="forceChange flex gap-[8px]">
+                <div className="forceChange flex gap-[8px] flex-wrap justify-center px-[16px]">
                   {btn}
                   <ThirdPartyMediaLibrary
                     onImported={() => {
