@@ -63,3 +63,7 @@ testem.log
 Thumbs.db
 tmp
 yarn-error.log
+
+# Local media uploads (UPLOAD_DIRECTORY when STORAGE_PROVIDER=local).
+# User-uploaded content, not source - must never be committed.
+uploads/
