@@ -1410,6 +1410,21 @@ export class PostsService {
       orgId,
       integrationId
     );
+
+    // An organization with no channels yet has no posting times, and
+    // getPostsCountsByDates returns `times.filter(...)` - so with an empty
+    // `times` it returns an empty list for every date, and
+    // findFreeDateTimeRecursive would advance one day at a time forever,
+    // hanging GET /posts/find-slot and with it the "create post" modal.
+    // There is no slot to find, so fall back to the next whole hour.
+    if (!findTimes.length) {
+      return dayjs
+        .utc()
+        .add(1, 'hour')
+        .startOf('hour')
+        .format('YYYY-MM-DDTHH:mm:00');
+    }
+
     return this.findFreeDateTimeRecursive(
       orgId,
       findTimes,
