@@ -31,15 +31,18 @@ export class LinkedinProvider extends SocialAbstract implements SocialProvider {
   oneTimeToken = true;
 
   isBetweenSteps = false;
-  scopes = [
-    'openid',
-    'profile',
-    'w_member_social',
-    'r_basicprofile',
-    'rw_organization_admin',
-    'w_organization_social',
-    'r_organization_social',
-  ];
+  // Only the scopes granted by the two products a personal LinkedIn app gets:
+  // "Sign In with LinkedIn using OpenID Connect" (openid, profile) and
+  // "Share on LinkedIn" (w_member_social). LinkedIn rejects the whole
+  // authorization request if any single scope is unauthorized, so asking for
+  // r_basicprofile or the organization scopes here made LinkedIn bounce the
+  // user straight back with
+  //   error=unauthorized_scope_error
+  // before it ever rendered a consent screen. Those extra scopes require the
+  // Community Management API product, which LinkedIn grants only on manual
+  // review - LinkedinPageProvider declares its own `override scopes` and is
+  // unaffected by this list.
+  scopes = ['openid', 'profile', 'w_member_social'];
   override maxConcurrentJob = 2;
   refreshWait = true;
   editor = 'normal' as const;
